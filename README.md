@@ -9,3 +9,5 @@ vídeos na nuvem e edição ao vivo a dois).
 ## Rodar localmente
 
 Abra `index.html` no Chrome ou Edge. Não precisa instalar nada.
+
+No ar: publicado pelo Vercel a cada atualização da branch main.
