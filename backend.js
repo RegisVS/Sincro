@@ -5,6 +5,7 @@
   const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5amp0a2lxYWNjYWxhaXFua3RrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NjY4MDAsImV4cCI6MjExMzE0MjgwMH0.LbTCgB-rZdEGSfrRbtxsrsSLFPyazp4LipuNCie3pRk';
   const BUCKET = 'media';
   window.__maxUpload = 50 * 1024 * 1024 - 65536;
+  window.__localFirst = true;
   window.__assetUrl = id => SUPA_URL + '/storage/v1/object/public/' + BUCKET + '/' + id.split('/').map(encodeURIComponent).join('/');
 
   const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
