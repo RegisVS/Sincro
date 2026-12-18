@@ -35,8 +35,9 @@ input[type=color]{width:40px;height:32px;border:1px solid var(--line);border-rad
 #app{display:grid;grid-template-columns:minmax(0,1fr) var(--cw,300px);grid-template-rows:54px minmax(0,1fr) var(--tlh,306px);height:100vh}
 header{grid-column:1/-1}main{grid-column:1;grid-row:2}#tl{grid-column:1/-1;grid-row:3}#ro{grid-column:1/-1}
 #chatPane{grid-column:2;grid-row:2;min-height:0;border-left:1px solid var(--line);position:relative}
-#app.logon{grid-template-columns:minmax(0,1fr) var(--cw,300px) var(--gw,280px)}
-#logPane{grid-column:3;grid-row:2;min-height:0;border-left:1px solid var(--line);position:relative;display:none}
+#app.logon{grid-template-columns:minmax(0,1fr) var(--gw,280px) var(--cw,300px)}
+#app.logon #chatPane{grid-column:3}
+#logPane{grid-column:2;grid-row:2;min-height:0;border-left:1px solid var(--line);position:relative;display:none}
 #app.logon #logPane{display:flex}
 #logPane .cph{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;height:49px;flex:none;border-bottom:1px solid var(--line);font-weight:800}
 #logPane .cph .sp{flex:1}#logPane .cph button{min-height:30px;width:30px;padding:0;background:transparent;color:var(--mut)}#logPane .cph button:hover{color:var(--ink);background:var(--p2)}
