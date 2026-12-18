@@ -659,15 +659,18 @@ function ensureAudio(){
 }
 function wire(e){if(!actx||e.src)return;try{e.src=actx.createMediaElementSource(e.el);e.gain=actx.createGain();e.src.connect(e.gain);e.gain.connect(master)}catch(err){}}
 function elFor(c){
-  const url=mediaURL(S.media.get(c.src));if(!url)return null;
+  const oo=origOn(c.src),url=oo?ORIG.get(c.src).url:mediaURL(S.media.get(c.src));if(!url)return null;
   let e=els.get(c.id);if(e&&e.url!==url){dropEl(c.id);e=null}
-  if(!e){const el=document.createElement(c.type==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;XO(el,url);el.src=url;if(LOFF.has(c.src))el.onerror=()=>origFail(c.src);e={el,url};els.set(c.id,e);wire(e)}
+  if(!e){const el=document.createElement(c.type==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;XO(el,url);el.src=url;if(oo)el.onerror=()=>origFail(c.src);e={el,url};els.set(c.id,e);wire(e)}
   return e;
 }
 function dropEl(id){const e=els.get(id);if(!e)return;try{e.el.pause();e.el.removeAttribute('src');e.el.load();e.src?.disconnect();e.gain?.disconnect()}catch(err){}els.delete(id)}
 function imgFor(url){let i=imgs.get(url);if(!i){i=new Image();XO(i,url);i.src=url;i.onload=()=>{};imgs.set(url,i)}return i}
-const LOFF=new Map(),LO=id=>LOFF.get(id)||0;
-function origFail(id){const m=S.media.get(id);if(!LOFF.has(id))return;LOFF.delete(id);S.local.delete(id);FILES.delete(id);toast('Este navegador não abriu '+(m?.orig?.name||'o original')+'. Usando a prévia leve.',6000);renderMedia();renderTL()}
+/* originais HD: só no render final (o preview usa a versão leve) */
+const ORIG=new Map();
+const origOn=id=>ORIG.has(id)&&(!!EXP||!mediaURL(S.media.get(id)));
+const LO=id=>origOn(id)?ORIG.get(id).off:0;
+function origFail(id){const m=S.media.get(id);if(!ORIG.has(id))return;ORIG.delete(id);toast('Este navegador não abriu '+(m?.orig?.name||'o original')+'. Usando a prévia leve.',6000);renderMedia();renderTL()}
 function env(c,t){const p=t-c.start,q=c.start+c.dur-t;let k=1;if(c.fi>0&&p<c.fi)k*=p/c.fi;if(c.fo>0&&q<c.fo)k*=q/c.fo;return clamp(k,0,1)}
 function syncMedia(t,playing){
   for(const id of els.keys())if(!S.clips.has(id))dropEl(id);
@@ -1026,7 +1029,7 @@ function renderMedia(){
     if(up)st=up;
     else if(!inCloud(m)&&!S.local.has(m.id)){st=FOLDER?`Não está na pasta ${FOLDER.name}`:'Falta neste PC';warn=true;act=FOLDER?`<button data-relink="${esc(m.id)}">Escolher o arquivo</button>`:SAVEDDIR?`<button data-fold="relink">Reconectar pasta</button>`:`<button data-fold="link">Ligar pasta</button>`}
     else if(!inCloud(m)){st=FOLDER&&FILES.get(m.id)&&m.by!==S.me.id?'Ligado da sua pasta':m.size>MAXUP?'Grande demais para a nuvem (só no seu PC)':'Só no seu PC';warn=!(FOLDER&&FILES.get(m.id)&&m.by!==S.me.id);if(assets&&S.canWrite&&!window.__localFirst)act=m.size>MAXUP&&m.kind==='video'?`<button data-comp="${esc(m.id)}">Compactar e enviar</button>`:(m.size<=MAXUP?`<button data-upl="${esc(m.id)}">Enviar</button>`:'')}
-    else st=(m.kind==='image'?'Foto':m.kind==='audio'?'Áudio':'Vídeo')+(m.w?` · ${m.w}×${m.h}`:'')+(LOFF.has(m.id)?' · original HD da sua pasta':'');
+    else st=(m.kind==='image'?'Foto':m.kind==='audio'?'Áudio':'Vídeo')+(m.w?` · ${m.w}×${m.h}`:'')+(ORIG.has(m.id)?' · original HD ligado, usado no render final':'');
     return `<div class="mc" draggable="true" data-mid="${esc(m.id)}"><div class="th ${m.kind==='audio'?'audio':''}" ${th?`style="background-image:url('${esc(th)}')"`:''}>${m.kind==='audio'?I.music:''}${m.kind!=='image'&&m.dur?`<span class="du">${fmtS(m.dur)}</span>`:''}</div>
     ${S.canWrite&&url?`<button class="add" data-add="${esc(m.id)}" title="Adicionar à timeline" aria-label="Adicionar à timeline">${I.plus}</button>`:''}
     ${S.canWrite?`<button class="rm" data-rm="${esc(m.id)}" title="Excluir mídia" aria-label="Excluir mídia">${I.x}</button>`:''}
@@ -1437,7 +1440,7 @@ $('#dirIn').onchange=e=>{const fs=[...e.target.files];if(!fs.length)return;const
 let lastScan=0;function autoRescan(){if(!DIRH||Date.now()-lastScan<15000)return;if(![...S.media.values()].some(m=>!S.local.has(m.id)&&!inCloud(m)))return;lastScan=Date.now();scanHandle(DIRH).then(fs=>indexFiles(DIRH.name,fs)).catch(()=>{})}
 function autoLink(quiet){if(!FOLDER)return;let n=0;
   for(const m of S.media.values()){if(S.local.has(m.id))continue;
-    if(m.orig&&m.orig.name){const oc=FOLDER.byName.get(String(m.orig.name).toLowerCase());if(oc&&oc.length){S.local.set(m.id,URL.createObjectURL(oc[0]));FILES.set(m.id,oc[0]);LOFF.set(m.id,+m.orig.off||0);S.thumbs.delete(m.id);genThumb(m);n++;continue}}
+    if(m.orig&&m.orig.name){const oc=FOLDER.byName.get(String(m.orig.name).toLowerCase());if(oc&&oc.length&&!ORIG.has(m.id)){ORIG.set(m.id,{url:URL.createObjectURL(oc[0]),off:+m.orig.off||0});n++}if(ORIG.has(m.id)&&mediaURL(m))continue}
     let f=FOLDER.byKey.get(fkey(m.name,m.size));
     if(!f){const c=FOLDER.byName.get(String(m.name).toLowerCase());if(c&&c.length)f=m.size?c.slice().sort((a,b)=>Math.abs(a.size-m.size)-Math.abs(b.size-m.size))[0]:c[0]}
     if(f){S.local.set(m.id,URL.createObjectURL(f));FILES.set(m.id,f);S.thumbs.delete(m.id);genThumb(m);n++}}
