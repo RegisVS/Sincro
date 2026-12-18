@@ -67,6 +67,7 @@ header{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--p
   <div id="faces"></div>
   <claude-share></claude-share>
   <button class="ico" id="bChat" title="Chat" aria-label="Abrir chat" style="position:relative"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="badge" id="unread" hidden>0</span></button>
+  <button class="ico" id="bHelp" title="Ajuda: tutorial rápido" aria-label="Ajuda"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h0"/></svg></button>
   <button class="pri" id="bExport"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Exportar</button>
 </header>
 <style>
@@ -148,10 +149,14 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 .row.sub{background:color-mix(in srgb,var(--p2) 35%,transparent)}
 #heads .hd .x{min-height:0;width:20px;height:20px;padding:0;border-radius:5px;background:transparent;color:var(--mut);font-size:14px}
 #heads .hd .x:hover{background:var(--p3);color:var(--ink)}
-#tmenu{position:fixed;z-index:45;background:var(--p);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;min-width:170px}
-#tmenu[hidden]{display:none}
-#tmenu button{background:transparent;justify-content:flex-start;font-size:13px}
-#tmenu button:hover{background:var(--p2)}
+#cmenu{position:fixed;z-index:45;background:var(--p);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;min-width:170px}
+#cmenu[hidden]{display:none}
+#cmenu button{background:transparent;justify-content:flex-start;font-size:13px;min-height:32px;gap:10px;width:100%}
+#cmenu button kbd{margin-left:auto;font:600 11px Manrope,sans-serif;color:var(--mut)}
+#cmenu button:disabled{opacity:.4}
+#cmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+#cmenu .mh{font-size:11px;font-weight:700;color:var(--mut);padding:4px 10px 2px}
+#cmenu button:hover{background:var(--p2)}
 #heads .hd{display:flex;align-items:center;gap:4px;padding:0 6px 0 4px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 #tls{overflow:auto;position:relative}
 #tli{position:relative;min-width:100%}
@@ -315,6 +320,78 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 <div class="ov" id="expov" hidden><div class="card" id="expcard"></div></div>
 <div class="ov" id="cfov" hidden><div class="card"><h2 id="cft"></h2><p id="cfm"></p><div class="cbtn"><button id="cfn">Cancelar</button><button class="pri" id="cfy">Confirmar</button></div></div></div>
 <div id="toast" hidden></div>
+<div id="cmenu" hidden role="menu"></div>
+<style>
+.tcard{width:min(520px,100%);padding:16px}
+.tcard h2{margin:6px 0 4px;font-size:22px}.tcard p{min-height:44px;margin:0 0 12px}
+.tmeta{display:flex;align-items:center;margin-top:10px}.tmeta .lnk{margin-left:auto;background:transparent;color:var(--mut);font-size:13px;min-height:28px;padding:0 6px}.tmeta .lnk:hover{color:var(--ink)}
+.tnav{display:flex;align-items:center;gap:8px}.tnav .sp{flex:1}
+#tutDots{display:flex;gap:6px}#tutDots button{width:8px;height:8px;min-height:0;padding:0;border-radius:4px;background:var(--p3)}#tutDots button.on{width:22px;background:var(--acc)}
+.tstage{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#101116;border:1px solid #23252d}
+.tstage i{position:absolute;display:block}
+.mf .mp{left:3%;top:5%;width:25%;height:55%;background:#1b1d24;border-radius:8px}
+.mf .mv{left:31%;top:5%;width:66%;height:55%;background:#000;border-radius:8px}
+.mf .mt{left:3%;top:65%;width:94%;height:30%;background:#1b1d24;border-radius:8px}
+.mf .mt b{position:absolute;left:0;right:0;height:1px;background:#2a2c35}.mf .mt b:nth-child(1){top:33%}.mf .mt b:nth-child(2){top:66%}.mf .mt b:nth-child(3){display:none}
+.sc{position:absolute;inset:0}
+.tstage .th{width:10%;height:13%;border-radius:5px;background:linear-gradient(135deg,#2a7f78,#14504b);box-shadow:inset 0 0 0 2px #d9a93c}
+.tstage .th.a{left:6%;top:12%}.tstage .th.b{left:17%;top:12%;background:linear-gradient(135deg,#ff4566,#9c1d43)}
+.tstage .fl{left:8%;top:12%;width:16%;height:22%;border-radius:8px;background:#fff;opacity:0;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.tstage .fl::after{content:"";position:absolute;left:38%;top:30%;border:9px solid transparent;border-left:13px solid #ff4566}
+.s-upload .fl{animation:tDrop 5s infinite}.s-upload .th{opacity:0;animation:tPop 5s infinite}.s-upload .th.b{animation-delay:.25s}
+@keyframes tDrop{0%{opacity:0;transform:translateY(-140%)}15%{opacity:1;transform:translateY(8%)}22%{transform:none}38%{opacity:1;transform:scale(1)}46%,100%{opacity:0;transform:scale(.5)}}
+@keyframes tPop{0%,40%{opacity:0;transform:scale(.4)}52%{opacity:1;transform:scale(1.12)}58%,100%{opacity:1;transform:none}}
+.tstage .cl{height:11%;border-radius:4px;background:linear-gradient(90deg,#1f8a80,#2a7f78);box-shadow:inset 0 0 0 2px #d9a93c}
+.tstage .cl.full{left:5%;top:76%;width:58%}.tstage .cl.gr{left:5%;top:76%;width:58%;transform-origin:left;transform:none}
+.tstage .gh{left:6%;top:12%;width:10%;height:13%;border-radius:5px;background:linear-gradient(135deg,#2a7f78,#14504b);box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 0 0 2px #ffd75e;opacity:0}
+.s-drag .gh{animation:tMove 5s infinite}.s-drag .cl.gr{animation:tGrow 5s infinite}
+@keyframes tMove{0%,8%{opacity:0;transform:none}14%{opacity:1;transform:none}48%{opacity:1;transform:translate(-10%,490%)}56%,100%{opacity:0;transform:translate(-10%,490%)}}
+@keyframes tGrow{0%,50%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+.tstage .ph{left:5%;top:66%;width:2px;height:28%;background:#ff4566}
+.tstage .ph::before{content:"";position:absolute;left:-5px;top:-2px;border:6px solid transparent;border-top:8px solid #ff4566}
+.s-cut .ph{animation:tPh 5s infinite}
+@keyframes tPh{0%{left:5%}40%,100%{left:30%}}
+.tstage .cl.rt{left:30%;top:76%;width:33%;opacity:0}
+.s-cut .cl.full{animation:tCutL 5s infinite}.s-cut .cl.rt{animation:tCutR 5s infinite}
+@keyframes tCutL{0%,50%{width:58%}52%,100%{width:25%}}
+@keyframes tCutR{0%,50%{opacity:0;transform:none}52%{opacity:1}70%,100%{opacity:1;transform:translateX(5%);box-shadow:inset 0 0 0 3px #ffd75e,0 0 14px rgba(255,200,70,.8)}}
+.tstage .sci{left:27%;top:58%;width:7%;height:12%;opacity:0;background:radial-gradient(circle at 30% 70%,transparent 28%,#fff 30%,#fff 40%,transparent 42%),radial-gradient(circle at 70% 70%,transparent 28%,#fff 30%,#fff 40%,transparent 42%);clip-path:polygon(0 100%,50% 0,100% 100%)}
+.s-cut .sci{animation:tSci 5s infinite}
+@keyframes tSci{0%,38%{opacity:0;transform:scale(.4)}46%{opacity:1;transform:scale(1.2)}56%{opacity:1;transform:none}64%,100%{opacity:0}}
+.tstage .pa{left:31%;top:5%;width:66%;height:55%;border-radius:8px;background:linear-gradient(135deg,#1f8a80,#0b3f3a)}
+.tstage .pb{left:31%;top:5%;width:66%;height:55%;border-radius:8px;background:linear-gradient(135deg,#ff4566,#7b1838);clip-path:circle(0% at 50% 50%)}
+.s-fx .pb{animation:tCirc 5s infinite}
+@keyframes tCirc{0%,15%{clip-path:circle(0% at 50% 50%);filter:none}50%{clip-path:circle(75% at 50% 50%);filter:none}65%{filter:sepia(.8) contrast(1.2)}85%,100%{clip-path:circle(75% at 50% 50%);filter:grayscale(1) contrast(1.3)}}
+.tstage .chips{left:6%;top:12%;width:20%;height:40%;display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+.tstage .chips b{border-radius:5px;background:#2a2c35}.s-fx .chips b:nth-child(1){animation:tChip 5s infinite}.s-fx .chips b:nth-child(2){animation:tChip 5s .8s infinite}
+@keyframes tChip{0%,55%{box-shadow:none}62%,80%{box-shadow:inset 0 0 0 2px #ff4566;background:#3a2530}100%{box-shadow:none}}
+.tstage .cl.st2{left:5%;top:76%;width:70%}
+.tstage .cu{width:14px;height:18px;background:#3fb8ff;clip-path:polygon(0 0,100% 62%,52% 64%,34% 100%)}
+.tstage .cu.c2{background:#ff4566}
+.s-team .cu.c1{animation:tCu1 5s infinite}.s-team .cu.c2{animation:tCu2 5s infinite}
+@keyframes tCu1{0%{left:15%;top:85%}50%{left:44%;top:78%}100%{left:15%;top:85%}}
+@keyframes tCu2{0%{left:70%;top:40%}50%{left:30%;top:82%}100%{left:70%;top:40%}}
+.tstage .bub{left:58%;top:14%;padding:6px 10px;border-radius:12px 12px 12px 2px;background:#fff;color:#111;font:700 12px Manrope,sans-serif;font-style:normal;opacity:0}
+.s-team .bub{animation:tPop 5s infinite;animation-delay:.6s}
+.tstage .bar{left:44%;top:28%;width:40%;height:6%;border-radius:6px;background:#2a2c35;overflow:hidden}
+.tstage .bar b{display:block;height:100%;width:100%;background:#ff4566;transform-origin:left}
+.s-export .bar b{animation:tBar 5s infinite}
+@keyframes tBar{0%{transform:scaleX(0)}55%,100%{transform:scaleX(1)}}
+.tstage .dl{left:59%;top:38%;width:10%;height:18%;opacity:0}
+.tstage .dl::before{content:"";position:absolute;left:42%;top:0;width:16%;height:60%;background:#fff}
+.tstage .dl::after{content:"";position:absolute;left:18%;top:45%;border:14px solid transparent;border-top:14px solid #fff;border-bottom:0}
+.s-export .dl{animation:tDl 5s infinite}
+@keyframes tDl{0%,55%{opacity:0;transform:translateY(-20%)}65%{opacity:1;transform:translateY(12%)}72%,100%{opacity:1;transform:none}}
+.tstage .ok{left:50%;top:14%;font:800 13px Manrope,sans-serif;font-style:normal;color:#41d39a;opacity:0}
+.s-export .ok{animation:tPop 5s infinite;animation-delay:1.6s}
+@media (prefers-reduced-motion:reduce){.tstage .fl,.tstage .gh,.tstage .sci{display:none!important}.tstage .th,.tstage .bub,.tstage .ok,.tstage .dl,.tstage .cl.rt{opacity:1!important}.tstage .pb{clip-path:circle(75% at 50% 50%)!important}.tstage .ph{left:30%}}
+</style>
+<div class="ov" id="tut" hidden role="dialog" aria-modal="true" aria-labelledby="tutT"><div class="card tcard">
+<div class="tstage" id="tutStage"><div class="mf"><i class="mp"></i><i class="mv"></i><i class="mt"><b></b><b></b><b></b></i></div><div class="sc"></div></div>
+<div class="tmeta"><span class="mut sm" id="tutN"></span><button id="tutSkip" class="lnk">Pular tutorial</button></div>
+<h2 id="tutT"></h2><p id="tutD"></p>
+<div class="tnav"><div id="tutDots"></div><span class="sp"></span><button id="tutPrev">Anterior</button><button class="pri" id="tutNext">Próximo</button></div></div></div>
+
 <div id="msgAlert" hidden role="status"></div>
 <div id="dropov" hidden>Solte para adicionar à mídia</div>
 <input type="file" id="fileIn" accept="video/*,image/*,audio/*" multiple hidden>
@@ -576,20 +653,21 @@ function updHead(){
 /* ---------- linha do tempo ---------- */
 function rowsH(){return TRACKS.reduce((a,t)=>a+t.h+1,0)}
 function renderHeads(){$('#heads').innerHTML=`<div class="corner"></div>`+TRACKS.map(t=>t.sub
-  ?`<div class="hd sub" style="height:${t.h+1}px"><span class="nm">↳ ${esc(t.name)}</span>${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="x" data-rmt="${esc(t.id)}" title="Remover sublinha" aria-label="Remover sublinha">×</button>`:''}</div>`
-  :`<div class="hd" style="height:${t.h+1}px">${t.nsub?`<button class="cv" data-col="${t.id}" aria-expanded="${!COLL.has(t.id)}" title="${COLL.has(t.id)?'Mostrar':'Esconder'} sublinhas">${COLL.has(t.id)?'▸':'▾'}</button>`:'<i class="cvs"></i>'}<span class="nm">${esc(t.name)}</span>${t.nsub&&COLL.has(t.id)?`<small>+${t.nsub}</small>`:''}${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="pl" data-addsub="${t.id}" title="Adicionar sublinha em ${esc(t.name)}" aria-label="Adicionar sublinha em ${esc(t.name)}">+</button>`:''}</div>`).join('');$('#heads').scrollTop=tls.scrollTop}
+  ?`<div class="hd sub" data-track="${t.id}" style="height:${t.h+1}px"><span class="nm">↳ ${esc(t.name)}</span>${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="x" data-rmt="${esc(t.id)}" title="Remover sublinha" aria-label="Remover sublinha">×</button>`:''}</div>`
+  :`<div class="hd" data-track="${t.id}" style="height:${t.h+1}px">${t.nsub?`<button class="cv" data-col="${t.id}" aria-expanded="${!COLL.has(t.id)}" title="${COLL.has(t.id)?'Mostrar':'Esconder'} sublinhas">${COLL.has(t.id)?'▸':'▾'}</button>`:'<i class="cvs"></i>'}<span class="nm">${esc(t.name)}</span>${t.nsub&&COLL.has(t.id)?`<small>+${t.nsub}</small>`:''}${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="pl" data-addsub="${t.id}" title="Adicionar sublinha em ${esc(t.name)}" aria-label="Adicionar sublinha em ${esc(t.name)}">+</button>`:''}</div>`).join('');$('#heads').scrollTop=tls.scrollTop}
 tls.addEventListener('scroll',()=>{$('#heads').scrollTop=tls.scrollTop});
-$('#heads').addEventListener('click',async e=>{
+function storeColl(){try{localStorage.setItem('estudio-coll',JSON.stringify([...COLL]))}catch(err){}}
+function toggleLock(id){isL(id)?LOCK.delete(id):LOCK.add(id);saveLocks();setTracks();renderProps(true);toast((isL(id)?'Linha trancada: ':'Linha destrancada: ')+TRK[id].name)}
+function toggleColl(id){COLL.has(id)?COLL.delete(id):COLL.add(id);storeColl();setTracks()}
+function addSub(par){if(!S.canWrite)return;const n=EXTRA.filter(x=>(BASE[x.parent]?x.parent:DEFPAR[x.kind])===par).length+2,nm={t:'Texto',v2:'Sobreposição',v1:'Vídeo',a1:'Música',a2:'Narração'}[par]+' '+n;
+  COLL.delete(par);storeColl();EXTRA=[...EXTRA,{id:'x'+uid().replace(/[^a-z0-9]/g,'').slice(-10),name:nm,kind:BASE[par].kind,parent:par}];saveTracks();setTracks();toast('Sublinha “'+nm+'” criada.')}
+async function removeSub(id){const t=TRK[id];if(!t||!t.sub)return;if(isL(id)){lockMsg();return}const cl=S.byTrack[id]||[];
+  if(cl.length&&!await confirmBox('Remover sublinha?',`“${t.name}” tem ${cl.length} clipe(s), que também saem da timeline.`,'Remover'))return;
+  if(cl.length){commit(cl.map(c=>setClip(c.id,null)));if(S.sel&&!S.clips.has(S.sel))select(null)}
+  EXTRA=EXTRA.filter(x=>x.id!==id);saveTracks();setTracks();changed()}
+$('#heads').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.lock){const id=b.dataset.lock;isL(id)?LOCK.delete(id):LOCK.add(id);saveLocks();setTracks();renderProps(true);toast((isL(id)?'Linha trancada: ':'Linha destrancada: ')+TRK[id].name);return}
-  if(b.dataset.col){const id=b.dataset.col;COLL.has(id)?COLL.delete(id):COLL.add(id);try{localStorage.setItem('estudio-coll',JSON.stringify([...COLL]))}catch(err){}setTracks();return}
-  if(b.dataset.addsub){const par=b.dataset.addsub,n=EXTRA.filter(x=>(BASE[x.parent]?x.parent:DEFPAR[x.kind])===par).length+2,nm={t:'Texto',v2:'Sobreposição',v1:'Vídeo',a1:'Música',a2:'Narração'}[par]+' '+n;
-    COLL.delete(par);try{localStorage.setItem('estudio-coll',JSON.stringify([...COLL]))}catch(err){}
-    EXTRA=[...EXTRA,{id:'x'+uid().replace(/[^a-z0-9]/g,'').slice(-10),name:nm,kind:BASE[par].kind,parent:par}];saveTracks();setTracks();toast('Sublinha “'+nm+'” criada.');return}
-  if(b.dataset.rmt){const id=b.dataset.rmt,t=TRK[id];if(isL(id)){lockMsg();return}const cl=S.byTrack[id]||[];
-    if(cl.length&&!await confirmBox('Remover faixa?',`“${t.name}” tem ${cl.length} clipe(s), que também saem da timeline.`,'Remover'))return;
-    if(cl.length){commit(cl.map(c=>setClip(c.id,null)));if(S.sel&&!S.clips.has(S.sel))select(null)}
-    EXTRA=EXTRA.filter(x=>x.id!==id);saveTracks();setTracks();changed()}
+  if(b.dataset.lock)toggleLock(b.dataset.lock);else if(b.dataset.col)toggleColl(b.dataset.col);else if(b.dataset.addsub)addSub(b.dataset.addsub);else if(b.dataset.rmt)removeSub(b.dataset.rmt);
 });
 function setTracks(){buildTracks();renderHeads();rebuildIdx();renderTL()}
 async function saveLocks(){if(!db||!S.canWrite)return;try{await db.doc('meta/locks').set({ids:[...LOCK]})}catch(e){writeErr(e)}}
@@ -725,8 +803,8 @@ function addMedia(id,tk,start){
   if(tk!=='v1'&&TRK[tk]?.kind==='visual'){c.scale=.45;c.x=.24;c.y=-.22}
   const nid=uid();commit([setClip(nid,c)]);changed();select(nid);
 }
-function addText(pre){
-  if(!S.canWrite)return;if(isL('t')){lockMsg();return}const c=norm({type:'text',track:'t',start:S.t,dur:3,z:Date.now(),by:S.me.id,text:clone(pre.t)});
+function addText(pre,tk='t'){
+  if(!S.canWrite)return;if(isL(tk)){lockMsg();return}const c=norm({type:'text',track:tk,start:S.t,dur:3,z:Date.now(),by:S.me.id,text:clone(pre.t)});
   const nid=uid();commit([setClip(nid,c)]);changed();select(nid);showTab('props');
 }
 function split(){
@@ -751,7 +829,7 @@ $('#bSnap').onclick=e=>{S.snap=!S.snap;e.currentTarget.classList.toggle('on',S.s
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
 $('#bPlay').onclick=toggle;$('#bStart').onclick=()=>seek(0);$('#bBack').onclick=()=>seek(S.t-1/30);$('#bFwd').onclick=()=>seek(S.t+1/30);
 window.addEventListener('keydown',e=>{
-  if(e.target.closest('input,textarea,select,[contenteditable]')||!$('#expov').hidden||!$('#cfov').hidden)return;
+  if(e.target.closest('input,textarea,select,[contenteditable]')||!$('#expov').hidden||!$('#cfov').hidden||!$('#tut').hidden||!$('#cmenu').hidden)return;
   const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(k===' '){e.preventDefault();toggle()}
   else if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
@@ -1094,6 +1172,80 @@ $('#pname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 /* ---------- inicialização ---------- */
 function renderAll(){renderHeads();rebuildIdx();renderTL();renderLeft();renderProps(true);updUndo();$('#hint').style.display=S.clips.size?'none':'grid';
   if(!S.canWrite){$('#pname').disabled=true;['bSplit','bDel','bDup','bGaps'].forEach(i=>$('#'+i).disabled=true)}}
+/* menu do botão direito */
+{const M=$('#cmenu');let acts=[];
+ function close(){M.hidden=true}
+ function open(x,y,items,head){acts=[];let h=head?`<div class="mh">${esc(head)}</div>`:'';
+  for(const it of items){if(it==='-'){h+='<hr>';continue}if(!it)continue;acts.push(it.fn);h+=`<button role="menuitem" data-i="${acts.length-1}" ${it.off?'disabled':''}>${esc(it.l)}${it.k?`<kbd>${esc(it.k)}</kbd>`:''}</button>`}
+  h=h.replace(/(<hr>)+$/,'').replace(/^(<div class="mh">.*?<\/div>)?<hr>/,'$1');
+  M.innerHTML=h;M.hidden=false;const w=M.offsetWidth,hh=M.offsetHeight;M.style.left=Math.min(x,innerWidth-w-8)+'px';M.style.top=Math.min(y,innerHeight-hh-8)+'px';M.querySelector('button:not(:disabled)')?.focus()}
+ M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;close();acts[+b.dataset.i]?.()});
+ M.addEventListener('keydown',e=>{const bs=[...M.querySelectorAll('button:not(:disabled)')],i=bs.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length]?.focus()}else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length]?.focus()}else if(e.key==='Escape'){close()}});
+ document.addEventListener('pointerdown',e=>{if(!M.hidden&&!e.target.closest('#cmenu'))close()},true);
+ addEventListener('blur',close);addEventListener('resize',close);tls.addEventListener('scroll',close);
+ const W=S=>S;
+ function trackItems(id,at){const t=TRK[id];if(!t)return[];const base=t.sub?t.parent:id,lk=isL(id),w=S.canWrite;
+  return[at!=null?{l:'Mover o cursor para cá',fn:()=>seek(at)}:null,
+   t.kind==='text'&&at!=null?{l:'Adicionar texto aqui',off:!w||lk,fn:()=>{seek(at);addText(TPRE[1],id)}}:null,
+   t.kind!=='text'?{l:'Adicionar mídia nesta linha',off:!w||lk,fn:()=>{showTab('media');toast('Arraste um item da Mídia até esta linha.')}}:null,'-',
+   {l:'Adicionar sublinha em '+BASE[base].name,off:!w,fn:()=>addSub(base)},
+   !t.sub&&t.nsub?{l:(COLL.has(id)?'Mostrar':'Esconder')+' sublinhas',fn:()=>toggleColl(id)}:null,
+   {l:(lk?'Destrancar':'Trancar')+' esta linha',off:!w,fn:()=>toggleLock(id)},
+   t.sub?{l:'Remover sublinha',off:!w||lk,fn:()=>removeSub(id)}:null,
+   id==='v1'?{l:'Juntar cortes',off:!w||lk,fn:closeGaps}:null]}
+ document.addEventListener('contextmenu',e=>{
+  const T=e.target;if(T.closest('input,textarea,select,[contenteditable]')||!T.closest('#app,#cmenu'))return;
+  e.preventDefault();const x=e.clientX,y=e.clientY,w=S.canWrite;
+  const clipEl_=T.closest('#rows .clip'),row=T.closest('#rows .row'),hd=T.closest('#heads .hd'),mc=T.closest('.mc');
+  if(clipEl_){const c=S.clips.get(clipEl_.dataset.id);if(!c)return;select(c.id);const lk=isL(c.track),inside=S.t>c.start+.05&&S.t<c.start+c.dur-.05,vis=c.type==='video'||c.type==='image',snd=c.type==='video'||c.type==='audio';
+   open(x,y,[{l:'Dividir no cursor',k:'S',off:!w||lk||!inside,fn:split},{l:'Duplicar',k:'Ctrl D',off:!w||lk,fn:dup},{l:'Excluir',k:'Del',off:!w||lk,fn:delSel},'-',
+    {l:'Ajustes do clipe',fn:()=>showTab('props')},vis?{l:'Transição de entrada…',fn:()=>showTab('trans')}:null,vis?{l:'Filtros…',fn:()=>showTab('filt')}:null,
+    snd?{l:c.mute?'Ligar o som':'Tirar o som',off:!w||lk,fn:()=>{propEdit(c.id,o=>{o.mute=!o.mute});flushOne(c.id);fillProps()}}:null,
+    c.type==='text'?{l:'Editar texto',off:!w||lk,fn:()=>{showTab('props');setTimeout(()=>$('#p-text-txt')?.focus(),50)}}:null,
+    '-',...trackItems(c.track,null)],c.type==='text'?(c.text.txt||'Texto'):(S.media.get(c.src)?.name||'Clipe'));return}
+  if(row||hd){const id=(row||hd).dataset.track;open(x,y,trackItems(id,row?Math.max(0,tAt(e)):null),TRK[id]?.name);return}
+  if(T.closest('#ruler')){const at=Math.max(0,tAt(e));open(x,y,[{l:'Mover o cursor para cá',fn:()=>seek(at)},{l:'Aproximar a timeline',k:'+',fn:()=>setZoom(S.pps*1.4)},{l:'Afastar a timeline',k:'-',fn:()=>setZoom(S.pps/1.4)}],'Régua');return}
+  if(mc){const m=S.media.get(mc.dataset.mid);if(!m)return;const ok=w&&mediaURL(m);
+   open(x,y,m.kind==='audio'?[{l:'Adicionar na Música',off:!ok,fn:()=>addMedia(m.id,'a1')},{l:'Adicionar na Narração',off:!ok,fn:()=>addMedia(m.id,'a2')},'-',{l:'Excluir mídia',off:!w,fn:()=>removeMedia(m.id)}]
+    :[{l:'Adicionar no vídeo principal',off:!ok,fn:()=>addMedia(m.id,'v1')},{l:'Adicionar na sobreposição',off:!ok,fn:()=>addMedia(m.id,'v2',S.t)},'-',{l:'Excluir mídia',off:!w,fn:()=>removeMedia(m.id)}],m.name);return}
+  if(T.closest('#pv,#trans')){const c=S.clips.get(S.sel);open(x,y,[{l:S.playing?'Pausar':'Reproduzir',k:'Espaço',fn:toggle},{l:'Voltar ao início',k:'Home',fn:()=>seek(0)},
+   c?.type==='text'?{l:'Editar texto selecionado',fn:()=>{showTab('props');setTimeout(()=>$('#p-text-txt')?.focus(),50)}}:null,'-',{l:'Exportar vídeo…',fn:openExport}],'Prévia');return}
+  if(T.closest('#chatPane')){open(x,y,[{l:SND?'Desligar som do alerta':'Ligar som do alerta',fn:()=>$('#bSound').click()}],'Chat');return}
+  if(T.closest('#left')){open(x,y,[{l:'Enviar arquivos…',off:!w,fn:()=>$('#fileIn').click()},{l:'Novo texto no cursor',off:!w,fn:()=>addText(TPRE[1])},'-',{l:'Mídia',fn:()=>showTab('media')},{l:'Texto',fn:()=>showTab('text')},{l:'Transições',fn:()=>showTab('trans')},{l:'Filtros',fn:()=>showTab('filt')},{l:'Ajustes',fn:()=>showTab('props')}],'Painel');return}
+  open(x,y,[{l:'Desfazer',k:'Ctrl Z',off:!U.length||!w,fn:undo},{l:'Refazer',k:'Ctrl Shift Z',off:!R.length||!w,fn:redo},'-',{l:'Tutorial rápido',fn:()=>openTut(0)},{l:'Exportar vídeo…',fn:openExport}]);
+ });
+}
+/* tutorial */
+const TUT=[
+ ['upload','Envie sua mídia','Arraste vídeos, fotos e músicas para a aba Mídia. Tudo fica disponível para quem edita com você.'],
+ ['drag','Monte na timeline','Clique no + do arquivo ou arraste até uma linha. Cada linha tem + para sublinhas e um cadeado.'],
+ ['cut','Corte no ritmo','Posicione o cursor vermelho e aperte S. Com o Slide de corte ligado, arraste a linha entre dois takes.'],
+ ['fx','Transições e filtros','Selecione um clipe e escolha uma transição ou um filtro na esquerda. Ajuste fino fica em Ajustes.'],
+ ['team','Edite junto','Você vê o cursor e o clipe de quem está editando, e conversa pelo chat da direita.'],
+ ['export','Exporte','Clique em Exportar, escolha 720p ou 1080p e deixe a aba aberta até terminar. Botão direito abre atalhos em qualquer lugar.']];
+const SCN={
+ upload:'<i class="fl"></i><i class="th a"></i><i class="th b"></i>',
+ drag:'<i class="th a st"></i><i class="gh"></i><i class="cl gr"></i>',
+ cut:'<i class="cl full"></i><i class="cl rt"></i><i class="ph"></i><i class="sci"></i>',
+ fx:'<i class="pa"></i><i class="pb"></i><i class="chips"><b></b><b></b><b></b></i><i class="cl full st2"></i>',
+ team:'<i class="cl full st2"></i><i class="cu c1"></i><i class="cu c2"></i><i class="bub">bora cortar aqui?</i>',
+ export:'<i class="bar"><b></b></i><i class="dl"></i><i class="ok">MP4 pronto</i>'};
+let tutI=0,tutT=null;
+function openTut(i){tutI=i||0;$('#tut').hidden=false;drawTut();$('#tutNext').focus()}
+function closeTut(){$('#tut').hidden=true;clearTimeout(tutT);try{localStorage.setItem('estudio-tut','1')}catch(e){}}
+function drawTut(){clearTimeout(tutT);const [k,t,d]=TUT[tutI];const st=$('#tutStage');st.className='tstage s-'+k;st.querySelector('.sc').innerHTML=SCN[k];
+ $('#tutT').textContent=t;$('#tutD').textContent=d;$('#tutN').textContent=(tutI+1)+' de '+TUT.length;
+ $('#tutDots').innerHTML=TUT.map((_,j)=>`<button class="${j===tutI?'on':''}" data-j="${j}" aria-label="Passo ${j+1}"></button>`).join('');
+ $('#tutPrev').disabled=tutI===0;$('#tutNext').textContent=tutI===TUT.length-1?'Começar a editar':'Próximo';
+ if(tutI<TUT.length-1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)tutT=setTimeout(()=>{tutI++;drawTut()},5200)}
+$('#tutNext').onclick=()=>{if(tutI>=TUT.length-1)closeTut();else{tutI++;drawTut()}};
+$('#tutPrev').onclick=()=>{if(tutI>0){tutI--;drawTut()}};
+$('#tutSkip').onclick=closeTut;
+$('#tutDots').onclick=e=>{const j=e.target.dataset.j;if(j!=null){tutI=+j;drawTut()}};
+$('#tutStage').onpointerenter=()=>clearTimeout(tutT);
+$('#tut').addEventListener('keydown',e=>{if(e.key==='Escape')closeTut();else if(e.key==='ArrowRight')$('#tutNext').click();else if(e.key==='ArrowLeft')$('#tutPrev').click()});
+$('#bHelp').onclick=()=>openTut(0);
+{let seen=false;try{seen=localStorage.getItem('estudio-tut')==='1'}catch(e){}if(!seen)setTimeout(()=>{if($('#expov').hidden)openTut(0)},900)}
 /* redimensionar painéis */
 {const app=$('#app');let L=null;
  try{const v=JSON.parse(localStorage.getItem('estudio-layout')||'{}');if(v.lw)app.style.setProperty('--lw',v.lw+'px');if(v.tlh)app.style.setProperty('--tlh',v.tlh+'px');if(v.cw)app.style.setProperty('--cw',v.cw+'px')}catch(e){}
