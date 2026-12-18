@@ -35,6 +35,26 @@ input[type=color]{width:40px;height:32px;border:1px solid var(--line);border-rad
 #app{display:grid;grid-template-columns:minmax(0,1fr) var(--cw,300px);grid-template-rows:54px minmax(0,1fr) var(--tlh,306px);height:100vh}
 header{grid-column:1/-1}main{grid-column:1;grid-row:2}#tl{grid-column:1/-1;grid-row:3}#ro{grid-column:1/-1}
 #chatPane{grid-column:2;grid-row:2;min-height:0;border-left:1px solid var(--line);position:relative}
+#app.logon{grid-template-columns:minmax(0,1fr) var(--cw,300px) var(--gw,280px)}
+#logPane{grid-column:3;grid-row:2;min-height:0;border-left:1px solid var(--line);position:relative;display:none}
+#app.logon #logPane{display:flex}
+#logPane .cph{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;height:49px;flex:none;border-bottom:1px solid var(--line);font-weight:800}
+#logPane .cph .sp{flex:1}#logPane .cph button{min-height:30px;width:30px;padding:0;background:transparent;color:var(--mut)}#logPane .cph button:hover{color:var(--ink);background:var(--p2)}
+#gsplit{top:0;bottom:0;left:-4px;width:8px;cursor:col-resize}#gsplit::after{top:0;bottom:0;left:3px;width:2px}
+#bLog.on{color:var(--acc)}
+#logList{flex:1;overflow:auto;padding:6px 8px 10px}
+.lg{display:grid;grid-template-columns:10px minmax(0,1fr);gap:2px 8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;line-height:1.35}
+.lg:hover{background:var(--p2)}.lg.sel{background:var(--p2);box-shadow:inset 0 0 0 1px var(--p3)}
+.lg i{width:8px;height:8px;border-radius:50%;margin-top:5px}
+.lg .hd2{display:flex;gap:6px;align-items:baseline;font-size:11px;color:var(--mut)}.lg .hd2 b{color:var(--ink);font-size:11.5px}
+.lg .tx{grid-column:2;word-break:break-word}
+.lg.off .tx{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+.lg.off .hd2:after{content:'desfeito';margin-left:auto;font-size:10px;border:1px solid var(--p3);border-radius:4px;padding:0 4px}
+.lg.nav .tx{color:var(--mut);font-style:italic}
+.lg .go{grid-column:2;margin-top:6px;display:flex;gap:6px}.lg .go button{min-height:28px;font-size:12px;padding:0 10px}
+.lgnow{display:flex;align-items:center;gap:8px;margin:4px 8px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.lgnow:after{content:'';flex:1;height:2px;background:var(--acc);border-radius:2px}
+.lgempty{padding:14px;color:var(--mut);font-size:13px}
 #chatPane .cph{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;height:49px;flex:none;border-bottom:1px solid var(--line);font-weight:800}
 #chatPane .cph .sp{flex:1}#chatPane .cph button{min-height:30px;width:30px;padding:0;background:transparent;color:var(--mut)}
 #chatPane .cph button:hover{color:var(--ink);background:var(--p2)}#cpClose{display:none!important}
@@ -66,6 +86,7 @@ header{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--p
   <button class="ico" id="bRedo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   <div id="faces"></div>
   <claude-share></claude-share>
+  <button class="ico" id="bLog" title="Log de ações: voltar e avançar no tempo" aria-label="Log de ações"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
   <button class="ico" id="bChat" title="Chat" aria-label="Abrir chat" style="position:relative"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="badge" id="unread" hidden>0</span></button>
   <button class="ico" id="bHelp" title="Ajuda: tutorial rápido" aria-label="Ajuda"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h0"/></svg></button>
   <button class="pri" id="bExport"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Exportar</button>
@@ -174,9 +195,9 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 .clip .tr svg{width:12px;height:12px}
 .clip .h{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:3}
 .clip .h.l{left:0}.clip .h.r{right:0}
-.clip .lv{position:absolute;left:10px;right:10px;height:12px;margin-bottom:-6px;z-index:2;cursor:ns-resize}
-.clip .lv:before{content:'';position:absolute;left:0;right:0;top:5px;height:2px;border-radius:2px;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.clip .lv:hover:before,.clip .lv.on:before{background:#fff;height:3px;top:4px}
+.clip .lv{position:absolute;left:10px;right:10px;height:8px;margin-bottom:-4px;z-index:2;cursor:ns-resize}
+.clip .lv:before{content:'';position:absolute;left:0;right:0;top:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.clip .lv:hover:before,.clip .lv.on:before{background:#fff;height:3px;top:2px}
 .clip .lv.max:before{background:#ff5a4f}.clip .lv.min:before{background:#ff5a4f}
 .clip .lvt{position:absolute;right:6px;top:3px;z-index:4;background:#111;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;pointer-events:none;white-space:nowrap}
 .clip .lvt.lim{background:#ff5a4f}
@@ -215,6 +236,7 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
   </div>
 </section>
 <aside class="panel" id="chatPane"><div class="split" id="csplit" title="Arraste para mudar a largura do chat"></div><div class="cph"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="sp"></span><button id="bSound" title="Som do alerta" aria-label="Som do alerta"></button><button id="cpClose" title="Fechar" aria-label="Fechar chat">×</button></div><div class="pbody" id="chatBody"></div></aside>
+<aside class="panel" id="logPane"><div class="split" id="gsplit" title="Arraste para mudar a largura do log"></div><div class="cph"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>Log de ações<span class="sp"></span><button id="lgClose" title="Fechar o log" aria-label="Fechar o log">×</button></div><div id="logList"></div></aside>
 <div id="ro"></div>
 </div>
 
@@ -324,6 +346,9 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
   .tabs button{font-size:10px}
   #chatPane{position:fixed;top:54px;right:0;bottom:0;width:min(340px,92vw);z-index:30;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
   #chatPane.open{transform:none}#csplit{display:none}#bChat{display:inline-flex}#cpClose{display:inline-flex!important}
+  #app.logon{grid-template-columns:var(--lw,minmax(250px,38%)) minmax(0,1fr)}
+  #logPane{display:flex!important;position:fixed;top:54px;right:0;bottom:0;width:min(340px,92vw);z-index:31;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
+  #logPane.open{transform:none}#gsplit{display:none}
   .lt,#sync{display:none}
 }
 @media (max-width:620px){
@@ -521,10 +546,94 @@ function setReadOnly(){S.canWrite=false;const r=$('#ro');r.style.display='block'
 
 /* ---------- desfazer ---------- */
 const U=[],R=[];const pend={};
-function commit(ops){ops=ops.filter(o=>JSON.stringify(o.b)!==JSON.stringify(o.a));if(!ops.length)return;U.push(ops);if(U.length>150)U.shift();R.length=0;updUndo()}
+
+/* ---------- log de ações ---------- */
+const LG=new Map();let LGSEL=null;
+const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+const sec=v=>String(Math.round((v||0)*10)/10).replace('.',',')+'s';
+const pct=v=>Math.round((v??1)*100)+'%';
+const tN=id=>TRK[id]?.name||'faixa removida';
+const trN=k=>(TT.find(x=>x[0]===k)||[,k])[1];
+const fpN=k=>(FP.find(x=>x[0]===k)||[,k||'Original'])[1];
+function cName(c){if(!c)return'clipe';if(c.type==='text')return'o texto «'+cut(c.text?.txt||'Texto',22)+'»';const m=S.media.get(c.src);return'«'+cut(m?.name||'mídia',26)+'»'}
+const FL={b:['Brilho','%'],c:['Contraste','%'],s:['Saturação','%'],temp:['Temperatura',''],h:['Matiz','°'],g:['P&B','%'],sp:['Sépia','%'],bl:['Desfoque',''],vig:['Vinheta','']};
+const TXL={font:'fonte',size:'tamanho',weight:'peso',color:'cor',stroke:'contorno',strokeC:'cor do contorno',bg:'fundo',shadow:'sombra',x:'posição',y:'posição',anim:'animação',ital:'itálico'};
+function descMod(b,a){
+  const n=cName(a),out=[],eq=(k)=>JSON.stringify(b[k])===JSON.stringify(a[k]);
+  const mv=!eq('start'),tk=!eq('track'),trim=!eq('dur')||!eq('in');
+  if(trim&&mv&&!tk&&Math.abs((b.start+b.dur)-(a.start+a.dur))<.01)out.push(`Aparou o início de ${n}: ${fmt(b.start)} → ${fmt(a.start)} (fica com ${sec(a.dur)})`);
+  else if(trim&&!mv)out.push(`Aparou o fim de ${n}: ${sec(b.dur)} → ${sec(a.dur)} (termina em ${fmt(a.start+a.dur)})`);
+  else{if(mv||tk)out.push(`Moveu ${n}`+(mv?` de ${fmt(b.start)} para ${fmt(a.start)}`:'')+(tk?` para a linha ${tN(a.track)}`:''));if(trim)out.push(`mudou a duração de ${n} para ${sec(a.dur)}`)}
+  if(!eq('vol'))out.push(`Volume de ${n}: ${pct(b.vol)} → ${pct(a.vol)}`);
+  if(!eq('mute'))out.push(a.mute?`Tirou o som de ${n}`:`Ligou o som de ${n}`);
+  if(!eq('op'))out.push(`Opacidade de ${n}: ${pct(b.op)} → ${pct(a.op)}`);
+  if(!eq('speed'))out.push(`Velocidade de ${n}: ${String(b.speed).replace('.',',')}× → ${String(a.speed).replace('.',',')}×`);
+  if(!eq('fi'))out.push(`Fade de entrada de ${n}: ${sec(b.fi)} → ${sec(a.fi)}`);
+  if(!eq('fo'))out.push(`Fade de saída de ${n}: ${sec(b.fo)} → ${sec(a.fo)}`);
+  if(!eq('scale'))out.push(`Escala de ${n}: ${pct(b.scale)} → ${pct(a.scale)}`);
+  if(!eq('x')||!eq('y'))out.push(`Mudou a posição de ${n} na tela`);
+  if(!eq('rot'))out.push(`Rotação de ${n}: ${Math.round(b.rot||0)}° → ${Math.round(a.rot||0)}°`);
+  if(!eq('fit'))out.push(`Enquadramento de ${n}: ${a.fit==='cover'?'preencher a tela':'caber inteiro'}`);
+  if(!eq('kb'))out.push(`Movimento de ${n}: ${{none:'parado',in:'zoom aproximando',out:'zoom afastando'}[a.kb]||a.kb}`);
+  if(!eq('zf')||!eq('zt'))out.push(`Zoom de ${n}: ${pct(a.zf)} → ${pct(a.zt)}`);
+  if(!eq('tr')){const B=b.tr||{},A=a.tr||{};out.push(B.type!==A.type?`Transição de ${n}: ${trN(B.type)} → ${trN(A.type)}`:`Duração da transição de ${n}: ${sec(B.d)} → ${sec(A.d)}`)}
+  if(!eq('f')){const B=b.f||{},A=a.f||{};if(B.p!==A.p)out.push(`Filtro de ${n}: ${fpN(B.p)} → ${fpN(A.p)}`);
+    const ch=Object.keys(FL).filter(k=>B[k]!==A[k]).map(k=>`${FL[k][0]} ${B[k]??0}→${A[k]??0}${FL[k][1]}`);if(ch.length&&B.p===A.p)out.push(`Ajustou a cor de ${n} (${ch.slice(0,3).join(', ')}${ch.length>3?'…':''})`)}
+  if(!eq('text')){const B=b.text||{},A=a.text||{};if(B.txt!==A.txt)out.push(`Editou o texto: «${cut(B.txt,20)}» → «${cut(A.txt,20)}»`);
+    const ch=[...new Set(Object.keys(TXL).filter(k=>JSON.stringify(B[k])!==JSON.stringify(A[k])).map(k=>TXL[k]))];if(ch.length)out.push(`Mudou ${ch.slice(0,3).join(', ')} de ${n}`+(ch.length===1&&ch[0]==='fonte'?` para ${A.font}`:''))}
+  if(!out.length)return`Alterou ${n}`;
+  const t=out.slice(0,2).join('; ')+(out.length>2?` e mais ${out.length-2} ajuste(s)`:'');return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function descOps(ops){
+  const add=ops.filter(o=>!o.b&&o.a),del=ops.filter(o=>o.b&&!o.a),mod=ops.filter(o=>o.b&&o.a);
+  if(ops.length===1){const o=ops[0];
+    if(add.length)return`Adicionou ${cName(o.a)} na linha ${tN(o.a.track)} aos ${fmt(o.a.start)}`;
+    if(del.length)return`Excluiu ${cName(o.b)} da linha ${tN(o.b.track)} (estava em ${fmt(o.b.start)})`;
+    return descMod(o.b,o.a)}
+  if(mod.length===2&&ops.length===2){const[A,B]=mod.map(o=>o.a).sort((x,y)=>x.start-y.start);if(A.track===B.track&&Math.abs(A.start+A.dur-B.start)<.01)return`Moveu o corte entre ${cName(A)} e ${cName(B)} para ${fmt(B.start)}`}
+  if(del.length===ops.length)return`Excluiu ${del.length} clipes`;
+  if(add.length===ops.length)return`Adicionou ${add.length} clipes`;
+  return`Alterou ${ops.length} clipes`+(mod[0]?` (${descMod(mod[0].b,mod[0].a).toLowerCase()}…)`:'');
+}
+function logWrite(id){const e=LG.get(id);if(!db||!e)return;const d={by:e.by,at:e.at,txt:e.txt};if(e.ops)d.ops=e.ops;if(e.off)d.off=true;if(e.nav)d.nav=true;db.doc('log/'+id).set(d).catch(()=>{})}
+function logAdd(txt,ops,nav){if(!S.canWrite)return null;const id=uid(),e={by:S.me.id,at:Date.now(),txt};if(ops&&ops.length)e.ops=ops.map(o=>({id:o.id,b:o.b??null,a:o.a??null}));if(nav)e.nav=true;LG.set(id,e);logWrite(id);renderLog();return id}
+function logFlip(id,off){const e=LG.get(id);if(!e)return;if(off)e.off=true;else delete e.off;logWrite(id);renderLog()}
+function logSorted(){return[...LG.entries()].sort((a,b)=>a[1].at-b[1].at||(a[0]<b[0]?-1:1))}
+function logHead(L){for(let i=L.length-1;i>=0;i--)if(L[i][1].ops&&!L[i][1].off)return L[i][0];return null}
+function logState(L,xi){let back=0,fwd=0;L.forEach(([,e],i)=>{if(!e.ops)return;if(i>xi&&!e.off)back++;if(i<=xi&&e.off)fwd++});return{back,fwd}}
+function logGo(id){
+  if(!S.canWrite){toast('Você só pode ver este projeto.');return}flushPend();
+  const L=logSorted(),xi=L.findIndex(x=>x[0]===id);if(xi<0)return;
+  const put=(cid,v)=>{if(v)S.clips.set(cid,{...clone(v),id:cid});else S.clips.delete(cid);save('clips',cid)};
+  let back=0,fwd=0;
+  for(let i=L.length-1;i>xi;i--){const[lid,e]=L[i];if(!e.ops||e.off)continue;for(let k=e.ops.length-1;k>=0;k--)put(e.ops[k].id,e.ops[k].b);e.off=true;logWrite(lid);back++}
+  const dirty=new Set();
+  for(let i=0;i<=xi;i++){const[lid,e]=L[i];if(!e.ops)continue;
+    if(e.off){for(const o of e.ops){put(o.id,o.a);dirty.add(o.id)}delete e.off;logWrite(lid);fwd++}
+    else if(dirty.size)for(const o of e.ops)if(dirty.has(o.id))put(o.id,o.a)}
+  if(!back&&!fwd){toast('O projeto já está neste ponto.');return}
+  U.length=0;R.length=0;updUndo();if(S.sel&&!S.clips.has(S.sel))select(null);changed();
+  const t=`«${cut(L[xi][1].txt,40)}»`;
+  logAdd(back&&fwd?`Foi para o ponto ${t} (${back} desfeita(s), ${fwd} refeita(s))`:back?`Voltou no tempo ${back} ação(ões), até ${t}`:`Avançou ${fwd} ação(ões), até ${t}`,null,true);
+  LGSEL=null;renderLog();toast(back?`Voltou ${back} ação(ões). Clique numa ação riscada para avançar de novo.`:`Avançou ${fwd} ação(ões).`);
+}
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function userCol(id){if(id===S.me.id)return S.me.color;const p=S.peers.find(p=>p.presence?.who&&p.by===id);if(p)return p.presence.who.c;let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;return PALETTE[Math.abs(h)%PALETTE.length]}
+function renderLog(){
+  const box=$('#logList');if(!box)return;const L=logSorted();
+  if(!L.length){box.innerHTML='<div class="lgempty">Nada por aqui ainda. Cada ação na timeline aparece aqui, com quem fez e quando. Clique numa ação para voltar o projeto até aquele ponto.</div>';return}
+  const head=logHead(L),keep=box.scrollTop;let h='',shown=0;
+  for(let i=L.length-1;i>=0&&shown<300;i--,shown++){const[id,e]=L[i];
+    if(id===head&&L.slice(i+1).some(x=>x[1].ops))h+='<div class="lgnow">Você está aqui</div>';
+    const sel=id===LGSEL;let go='';
+    if(sel){const st=logState(L,i);go=st.back||st.fwd?`<div class="go"><button class="pri" data-go="${esc(id)}">${st.back&&!st.fwd?`Voltar até aqui (${st.back})`:!st.back?`Avançar até aqui (${st.fwd})`:'Ir para este ponto'}</button><button data-nogo>Cancelar</button></div>`:`<div class="go mut sm">O projeto já está neste ponto.</div>`}
+    h+=`<div class="lg${e.off?' off':''}${e.nav?' nav':''}${sel?' sel':''}" data-lid="${esc(id)}"><i style="background:${userCol(e.by)}"></i><div class="hd2"><b>${esc(nameOf(e.by))}</b>${hhmm(e.at)}</div><div class="tx">${esc(e.txt)}</div>${go}</div>`}
+  box.innerHTML=h;box.scrollTop=keep;
+}
+function commit(ops,label){ops=ops.filter(o=>JSON.stringify(o.b)!==JSON.stringify(o.a));if(!ops.length)return;ops.lid=logAdd(label||descOps(ops),ops);U.push(ops);if(U.length>150)U.shift();R.length=0;updUndo()}
 function applyOps(ops,back){for(const o of ops){const v=back?o.b:o.a;if(v)S.clips.set(o.id,clone(v));else S.clips.delete(o.id);save('clips',o.id)}if(S.sel&&!S.clips.has(S.sel))select(null);changed()}
-function undo(){flushPend();const o=U.pop();if(o){applyOps(o,true);R.push(o)}updUndo()}
-function redo(){const o=R.pop();if(o){applyOps(o,false);U.push(o)}updUndo()}
+function undo(){flushPend();const o=U.pop();if(o){applyOps(o,true);R.push(o);logFlip(o.lid,true)}updUndo()}
+function redo(){const o=R.pop();if(o){applyOps(o,false);U.push(o);logFlip(o.lid,false)}updUndo()}
 function updUndo(){$('#bUndo').disabled=!U.length||!S.canWrite;$('#bRedo').disabled=!R.length||!S.canWrite}
 function setClip(id,v){const b=clone(S.clips.get(id)||null);if(v){v.id=id;S.clips.set(id,v)}else S.clips.delete(id);save('clips',id);return{id,b,a:clone(v)}}
 function propEdit(id,fn){
@@ -678,14 +787,14 @@ function renderHeads(){$('#heads').innerHTML=`<div class="corner"></div>`+TRACKS
   :`<div class="hd${t.id==='a1'?' agap':''}" data-track="${t.id}" style="height:${t.h+1}px">${t.nsub?`<button class="cv" data-col="${t.id}" aria-expanded="${!COLL.has(t.id)}" title="${COLL.has(t.id)?'Mostrar':'Esconder'} sublinhas">${COLL.has(t.id)?'▸':'▾'}</button>`:'<i class="cvs"></i>'}<span class="nm">${esc(t.name)}</span>${t.nsub&&COLL.has(t.id)?`<small>+${t.nsub}</small>`:''}${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="pl" data-addsub="${t.id}" title="Adicionar sublinha em ${esc(t.name)}" aria-label="Adicionar sublinha em ${esc(t.name)}">+</button>`:''}</div>`).join('');$('#heads').scrollTop=tls.scrollTop}
 tls.addEventListener('scroll',()=>{$('#heads').scrollTop=tls.scrollTop});
 function storeColl(){try{localStorage.setItem('estudio-coll',JSON.stringify([...COLL]))}catch(err){}}
-function toggleLock(id){isL(id)?LOCK.delete(id):LOCK.add(id);saveLocks();setTracks();renderProps(true);toast((isL(id)?'Linha trancada: ':'Linha destrancada: ')+TRK[id].name)}
+function toggleLock(id){isL(id)?LOCK.delete(id):LOCK.add(id);logAdd((isL(id)?'Trancou':'Destrancou')+' a linha '+TRK[id].name);saveLocks();setTracks();renderProps(true);toast((isL(id)?'Linha trancada: ':'Linha destrancada: ')+TRK[id].name)}
 function toggleColl(id){COLL.has(id)?COLL.delete(id):COLL.add(id);storeColl();setTracks()}
 function addSub(par){if(!S.canWrite)return;const n=EXTRA.filter(x=>(BASE[x.parent]?x.parent:DEFPAR[x.kind])===par).length+2,nm={t:'Texto',v2:'Sobreposição',v1:'Vídeo',a1:'Música',a2:'Narração'}[par]+' '+n;
-  COLL.delete(par);storeColl();EXTRA=[...EXTRA,{id:'x'+uid().replace(/[^a-z0-9]/g,'').slice(-10),name:nm,kind:BASE[par].kind,parent:par}];saveTracks();setTracks();toast('Sublinha “'+nm+'” criada.')}
+  COLL.delete(par);storeColl();EXTRA=[...EXTRA,{id:'x'+uid().replace(/[^a-z0-9]/g,'').slice(-10),name:nm,kind:BASE[par].kind,parent:par}];saveTracks();setTracks();logAdd('Criou a sublinha “'+nm+'”');toast('Sublinha “'+nm+'” criada.')}
 async function removeSub(id){const t=TRK[id];if(!t||!t.sub)return;if(isL(id)){lockMsg();return}const cl=S.byTrack[id]||[];
   if(cl.length&&!await confirmBox('Remover sublinha?',`“${t.name}” tem ${cl.length} clipe(s), que também saem da timeline.`,'Remover'))return;
-  if(cl.length){commit(cl.map(c=>setClip(c.id,null)));if(S.sel&&!S.clips.has(S.sel))select(null)}
-  EXTRA=EXTRA.filter(x=>x.id!==id);saveTracks();setTracks();changed()}
+  if(cl.length){commit(cl.map(c=>setClip(c.id,null)),`Removeu a sublinha “${t.name}” e ${cl.length} clipe(s) dela`);if(S.sel&&!S.clips.has(S.sel))select(null)}
+  if(!cl.length)logAdd(`Removeu a sublinha “${t.name}”`);EXTRA=EXTRA.filter(x=>x.id!==id);saveTracks();setTracks();changed()}
 $('#heads').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.lock)toggleLock(b.dataset.lock);else if(b.dataset.col)toggleColl(b.dataset.col);else if(b.dataset.addsub)addSub(b.dataset.addsub);else if(b.dataset.rmt)removeSub(b.dataset.rmt);
@@ -842,12 +951,12 @@ function split(){
   const ops=[];let last;
   for(const o of targets){const d=S.t-o.start;const b=clone(o);b.start=S.t;b.dur=o.dur-d;b.tr={type:'none',d:.6};b.fi=0;if(o.type!=='text'&&o.type!=='image')b.in=o.in+d*o.speed;b.z=Date.now();
     const a=clone(o);a.dur=d;a.fo=0;ops.push(setClip(o.id,a));last=uid();ops.push(setClip(last,b))}
-  commit(ops);changed();if(last)select(last);
+  commit(ops,targets.length===1?`Dividiu ${cName(targets[0])} aos ${fmt(S.t)}`:`Dividiu ${targets.length} clipes aos ${fmt(S.t)}`);changed();if(last)select(last);
 }
 function delSel(){if(!S.canWrite||!S.sel)return;const id=S.sel;if(isL(S.clips.get(id)?.track)){lockMsg();return}flushOne(id);commit([setClip(id,null)]);select(null);changed()}
 function dup(){if(!S.canWrite)return;const c=S.clips.get(S.sel);if(!c)return;if(isL(c.track)){lockMsg();return}const b=clone(c);b.start=c.start+c.dur;b.z=Date.now();const id=uid();commit([setClip(id,b)]);changed();select(id)}
 function closeGaps(){if(!S.canWrite)return;if(isL('v1')){lockMsg();return}const list=[...(S.byTrack.v1||[])];let t=0;const ops=[];for(const c of list){const ns=t;if(Math.abs(c.start-ns)>.001){const n=clone(c);n.start=ns;ops.push(setClip(c.id,n))}t=ns+c.dur}
-  if(!ops.length){toast('O vídeo principal já está sem espaços.');return}commit(ops);changed()}
+  if(!ops.length){toast('O vídeo principal já está sem espaços.');return}commit(ops,`Juntou os cortes do Vídeo principal (${ops.length} clipe${ops.length>1?'s':''} puxado${ops.length>1?'s':''})`);changed()}
 $('#bSplit').onclick=split;$('#bDel').onclick=delSel;$('#bDup').onclick=dup;$('#bGaps').onclick=closeGaps;
 {let rv=false;try{rv=localStorage.getItem('estudio-roll')==='1'}catch(e){}S.roll=rv;$('#bRoll').classList.toggle('on',rv)}
 $('#bRoll').onclick=e=>{S.roll=!S.roll;e.currentTarget.classList.toggle('on',S.roll);try{localStorage.setItem('estudio-roll',S.roll?'1':'0')}catch(err){}renderTL();if(S.roll)toast('Slide de corte ligado: segure e arraste a linha branca entre dois takes.')};
@@ -937,7 +1046,7 @@ function renderTrans(){
   <div class="rowb" style="margin-top:12px"><button data-allt ${S.canWrite&&ok?'':'disabled'}>Usar esta transição em todos os cortes</button></div>`;
 }
 function applyTrans(k){const c=S.clips.get(S.sel);if(!c)return;propEdit(c.id,x=>{x.tr={type:k,d:S.tdur}});flushOne(c.id);renderTrans();renderProps()}
-function applyTransAll(){const c=S.clips.get(S.sel);if(!c)return;const tr=clone(c.tr);const ops=[];for(const o of S.byTrack.v1||[])if(prevAdj(o)&&!isL(o.track)){const n=clone(o);n.tr=clone(tr);ops.push(setClip(o.id,n))}commit(ops);changed();toast(ops.length?`Transição aplicada em ${ops.length} corte(s).`:'Não há cortes encostados no vídeo principal.')}
+function applyTransAll(){const c=S.clips.get(S.sel);if(!c)return;const tr=clone(c.tr);const ops=[];for(const o of S.byTrack.v1||[])if(prevAdj(o)&&!isL(o.track)){const n=clone(o);n.tr=clone(tr);ops.push(setClip(o.id,n))}commit(ops,`Aplicou a transição «${trN(tr.type)}» (${sec(tr.d)}) em ${ops.length} corte(s) do Vídeo principal`);changed();toast(ops.length?`Transição aplicada em ${ops.length} corte(s).`:'Não há cortes encostados no vídeo principal.')}
 function cssF(f){let s=filt({...f,bl:0});if(f.temp>0)s=(s==='none'?'':s+' ')+`sepia(${f.temp*.5}%) saturate(${100+f.temp}%)`;else if(f.temp<0)s=(s==='none'?'':s+' ')+`hue-rotate(${f.temp*.25}deg) saturate(${100+f.temp*.3}%)`;return s}
 function renderFilt(){
   const c=S.clips.get(S.sel),ok=c&&(c.type==='video'||c.type==='image')&&S.canWrite;
@@ -948,7 +1057,7 @@ function renderFilt(){
   <div class="rowb" style="margin-top:12px"><button data-allf ${ok?'':'disabled'}>Usar este filtro em todos os clipes</button></div>`;
 }
 function applyFilter(k){const c=S.clips.get(S.sel);if(!c)return;const v=FP.find(x=>x[0]===k)[2];propEdit(c.id,x=>{x.f={...FD,...v,p:k}});flushOne(c.id);renderFilt();renderProps(true)}
-function applyFilterAll(){const c=S.clips.get(S.sel);if(!c)return;const ops=[];for(const o of S.clips.values())if((o.type==='video'||o.type==='image')&&o.id!==c.id&&!isL(o.track)){const n=clone(o);n.f=clone(c.f);ops.push(setClip(o.id,n))}commit(ops);changed();toast(`Filtro aplicado em ${ops.length+1} clipe(s).`)}
+function applyFilterAll(){const c=S.clips.get(S.sel);if(!c)return;const ops=[];for(const o of S.clips.values())if((o.type==='video'||o.type==='image')&&o.id!==c.id&&!isL(o.track)){const n=clone(o);n.f=clone(c.f);ops.push(setClip(o.id,n))}commit(ops,`Copiou o filtro e as cores de ${cName(c)} para ${ops.length} clipe(s)`);changed();toast(`Filtro aplicado em ${ops.length+1} clipe(s).`)}
 
 /* chat */
 function renderChatTab(){
@@ -967,6 +1076,16 @@ function updUnread(){const b=$('#unread');b.hidden=!S.unread;b.textContent=S.unr
 const BASETITLE=document.title;
 const chatVisible=()=>!matchMedia('(max-width:1000px)').matches||$('#chatPane').classList.contains('open');
 function setChat(open){$('#chatPane').classList.toggle('open',open);if(open){S.unread=0;updUnread();const b=$('#msgs');if(b)b.scrollTop=b.scrollHeight;setTimeout(()=>$('#chatin')?.focus(),220)}}
+$('#logList').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){logGo(g.dataset.go);return}
+  if(e.target.closest('[data-nogo]')){LGSEL=null;renderLog();return}
+  const r=e.target.closest('.lg');if(!r)return;LGSEL=LGSEL===r.dataset.lid?null:r.dataset.lid;renderLog();
+  const en=LG.get(r.dataset.lid),o=en?.ops?.[0];if(LGSEL&&o){const c=S.clips.get(o.id)||o.a||o.b;if(c){seek(c.start);if(S.clips.has(o.id))select(o.id)}}
+});
+function setLog(on){const app=$('#app'),nar=matchMedia('(max-width:1000px)').matches;if(nar){$('#logPane').classList.toggle('open',on)}else{app.classList.toggle('logon',on);try{localStorage.setItem('estudio-log',on?'1':'0')}catch(e){}}$('#bLog').classList.toggle('on',on);if(on)renderLog()}
+$('#bLog').onclick=()=>{const nar=matchMedia('(max-width:1000px)').matches;setLog(nar?!$('#logPane').classList.contains('open'):!$('#app').classList.contains('logon'))};
+$('#lgClose').onclick=()=>setLog(false);
+try{if(localStorage.getItem('estudio-log')!=='0'&&!matchMedia('(max-width:1000px)').matches)setLog(true)}catch(e){}
 $('#bChat').onclick=()=>setChat(!$('#chatPane').classList.contains('open'));$('#cpClose').onclick=()=>setChat(false);
 let SND=true;try{SND=localStorage.getItem('estudio-sound')!=='0'}catch(e){}
 const sndIco=()=>{$('#bSound').innerHTML=SND?'<svg class="i" viewBox="0 0 24 24"><path d="M6 9H3v6h3l5 4V5zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M6 9H3v6h3l5 4V5zM16 9l5 6M21 9l-5 6"/></svg>';$('#bSound').title=SND?'Som do alerta ligado':'Som do alerta desligado'};sndIco();
@@ -1147,7 +1266,7 @@ window.addEventListener('drop',e=>{if(!e.dataTransfer?.files?.length)return;e.pr
 async function removeMedia(id){
   const m=S.media.get(id);if(!m)return;const used=[...S.clips.values()].filter(c=>c.src===id);
   if(!await confirmBox('Excluir mídia?',`“${m.name}” sai da biblioteca${used.length?` e ${used.length} clipe(s) que a usam saem da timeline`:''}. Isso vale para os dois editores.`,'Excluir'))return;
-  const ops=used.map(c=>setClip(c.id,null));commit(ops);
+  const ops=used.map(c=>setClip(c.id,null));if(ops.length)commit(ops,`Excluiu a mídia «${m.name}» e ${ops.length} clipe(s) que a usavam`);else logAdd(`Excluiu a mídia «${m.name}» da biblioteca`);
   S.media.delete(id);save('media',id);
   if(m.asset&&assets)assets.delete(m.asset).catch(()=>{});
   if(S.sel&&!S.clips.has(S.sel))select(null);changed();renderMedia();
@@ -1333,16 +1452,17 @@ function autoLink(quiet){if(!FOLDER)return;let n=0;
  requestAnimationFrame(frame);}
 /* redimensionar painéis */
 {const app=$('#app');let L=null;
- try{const v=JSON.parse(localStorage.getItem('estudio-layout')||'{}');if(v.lw)app.style.setProperty('--lw',v.lw+'px');if(v.tlh)app.style.setProperty('--tlh',v.tlh+'px');if(v.cw)app.style.setProperty('--cw',v.cw+'px')}catch(e){}
- const store=()=>{try{localStorage.setItem('estudio-layout',JSON.stringify({lw:parseInt(app.style.getPropertyValue('--lw'))||0,tlh:parseInt(app.style.getPropertyValue('--tlh'))||0,cw:parseInt(app.style.getPropertyValue('--cw'))||0}))}catch(e){}};
- for(const id of['vsplit','hsplit','csplit']){const h=$('#'+id);
-  h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('on');L={id,x:e.clientX,y:e.clientY,w:$('#left').getBoundingClientRect().width,t:$('#tl').getBoundingClientRect().height,c:$('#chatPane').getBoundingClientRect().width}});
+ try{const v=JSON.parse(localStorage.getItem('estudio-layout')||'{}');if(v.lw)app.style.setProperty('--lw',v.lw+'px');if(v.tlh)app.style.setProperty('--tlh',v.tlh+'px');if(v.cw)app.style.setProperty('--cw',v.cw+'px');if(v.gw)app.style.setProperty('--gw',v.gw+'px')}catch(e){}
+ const store=()=>{try{localStorage.setItem('estudio-layout',JSON.stringify({lw:parseInt(app.style.getPropertyValue('--lw'))||0,tlh:parseInt(app.style.getPropertyValue('--tlh'))||0,cw:parseInt(app.style.getPropertyValue('--cw'))||0,gw:parseInt(app.style.getPropertyValue('--gw'))||0}))}catch(e){}};
+ for(const id of['vsplit','hsplit','csplit','gsplit']){const h=$('#'+id);
+  h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('on');L={id,x:e.clientX,y:e.clientY,w:$('#left').getBoundingClientRect().width,t:$('#tl').getBoundingClientRect().height,c:$('#chatPane').getBoundingClientRect().width,g:$('#logPane').getBoundingClientRect().width}});
   h.addEventListener('pointermove',e=>{if(!L||L.id!==id)return;
     if(id==='vsplit')app.style.setProperty('--lw',clamp(L.w+e.clientX-L.x,220,Math.min(700,innerWidth-600))+'px');
     else if(id==='csplit')app.style.setProperty('--cw',clamp(L.c-(e.clientX-L.x),220,Math.min(560,innerWidth-700))+'px');
+    else if(id==='gsplit')app.style.setProperty('--gw',clamp(L.g-(e.clientX-L.x),220,Math.min(520,innerWidth-760))+'px');
     else app.style.setProperty('--tlh',clamp(L.t-(e.clientY-L.y),150,Math.max(200,innerHeight-54-200))+'px')});
   h.addEventListener('pointerup',()=>{if(L){L=null;h.classList.remove('on');store()}});
-  h.addEventListener('dblclick',()=>{app.style.removeProperty(id==='vsplit'?'--lw':id==='csplit'?'--cw':'--tlh');store()});
+  h.addEventListener('dblclick',()=>{app.style.removeProperty(id==='vsplit'?'--lw':id==='csplit'?'--cw':id==='gsplit'?'--gw':'--tlh');store()});
  }}
 FONTS.forEach(f=>{try{document.fonts.load(`700 40px "${f}"`);document.fonts.load(`400 40px "${f}"`)}catch(e){}});try{document.fonts.load('italic 700 40px "Playfair Display"')}catch(e){}
 renderAll();renderChatTab();requestAnimationFrame(loop);
@@ -1384,6 +1504,10 @@ renderAll();renderChatTab();requestAnimationFrame(loop);
     if(!snap.metadata.fromCache)loadedOk();
     changed();
   },e=>{clearTimeout(timer);$('#sync').textContent='Erro ao carregar o projeto'});
+  db.collection('log').orderBy('at','desc').limit(400).onSnapshot(snap=>{
+    for(const ch of snap.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){LG.delete(id);continue}const d=ch.doc.data();if(typeof d?.txt!=='string')continue;LG.set(id,{by:d.by,at:d.at,txt:d.txt,ops:Array.isArray(d.ops)?d.ops:undefined,off:!!d.off||undefined,nav:!!d.nav||undefined})}
+    resolveNames([...LG.values()].map(e=>e.by));renderLog();
+  },()=>{});
   let firstChat=true;
   db.collection('chat').orderBy('at','desc').limit(150).onSnapshot(snap=>{
     const before=S.chat.length;S.chat=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>typeof m.txt==='string').reverse();
