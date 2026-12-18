@@ -145,6 +145,7 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 .row.locked{background-image:repeating-linear-gradient(135deg,transparent 0 10px,rgba(255,215,94,.06) 10px 20px)}
 .row.locked .clip{cursor:not-allowed;filter:saturate(.55) brightness(.8)}.row.locked .clip .h{display:none}
 #heads .hd .cv{width:16px;height:22px;min-height:0;padding:0;background:transparent;color:var(--mut);font-size:11px;flex:none}#heads .hd .cvs{width:16px;flex:none}
+#heads .hd.agap,.row.agap{margin-top:6px;border-top:2px solid color-mix(in srgb,var(--ink) 28%,transparent);box-sizing:content-box}
 #heads .hd.sub{padding-left:14px;background:color-mix(in srgb,var(--p2) 45%,transparent)}
 .row.sub{background:color-mix(in srgb,var(--p2) 35%,transparent)}
 #heads .hd .x{min-height:0;width:20px;height:20px;padding:0;border-radius:5px;background:transparent;color:var(--mut);font-size:14px}
@@ -215,6 +216,8 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 .dz:hover{border-color:var(--acc)}
 .dz b{display:block;font-size:15px;margin-top:4px}
 .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.mg:empty{display:none}
+.msep{border:0;border-top:1px solid var(--p3);margin:16px 0 14px}
 .mc{background:var(--p2);border-radius:10px;overflow:hidden;position:relative;cursor:grab}
 .mc .th{aspect-ratio:16/9;background:#000 center/cover no-repeat;position:relative}
 .mc .th.audio{background:linear-gradient(135deg,#3e35a8,#6a5fe0);display:grid;place-items:center;color:#fff}
@@ -662,10 +665,10 @@ function updHead(){
 }
 
 /* ---------- linha do tempo ---------- */
-function rowsH(){return TRACKS.reduce((a,t)=>a+t.h+1,0)}
+function rowsH(){return TRACKS.reduce((a,t)=>a+t.h+1,0)+(TRK.a1?8:0)}
 function renderHeads(){$('#heads').innerHTML=`<div class="corner"></div>`+TRACKS.map(t=>t.sub
   ?`<div class="hd sub" data-track="${t.id}" style="height:${t.h+1}px"><span class="nm">↳ ${esc(t.name)}</span>${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="x" data-rmt="${esc(t.id)}" title="Remover sublinha" aria-label="Remover sublinha">×</button>`:''}</div>`
-  :`<div class="hd" data-track="${t.id}" style="height:${t.h+1}px">${t.nsub?`<button class="cv" data-col="${t.id}" aria-expanded="${!COLL.has(t.id)}" title="${COLL.has(t.id)?'Mostrar':'Esconder'} sublinhas">${COLL.has(t.id)?'▸':'▾'}</button>`:'<i class="cvs"></i>'}<span class="nm">${esc(t.name)}</span>${t.nsub&&COLL.has(t.id)?`<small>+${t.nsub}</small>`:''}${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="pl" data-addsub="${t.id}" title="Adicionar sublinha em ${esc(t.name)}" aria-label="Adicionar sublinha em ${esc(t.name)}">+</button>`:''}</div>`).join('');$('#heads').scrollTop=tls.scrollTop}
+  :`<div class="hd${t.id==='a1'?' agap':''}" data-track="${t.id}" style="height:${t.h+1}px">${t.nsub?`<button class="cv" data-col="${t.id}" aria-expanded="${!COLL.has(t.id)}" title="${COLL.has(t.id)?'Mostrar':'Esconder'} sublinhas">${COLL.has(t.id)?'▸':'▾'}</button>`:'<i class="cvs"></i>'}<span class="nm">${esc(t.name)}</span>${t.nsub&&COLL.has(t.id)?`<small>+${t.nsub}</small>`:''}${S.canWrite?`<button class="lk${isL(t.id)?' on':''}" data-lock="${t.id}" title="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-label="${isL(t.id)?'Destrancar':'Trancar'} ${esc(t.name)}" aria-pressed="${isL(t.id)}">${isL(t.id)?I.lock:I.unlock}</button>`:''}${S.canWrite?`<button class="pl" data-addsub="${t.id}" title="Adicionar sublinha em ${esc(t.name)}" aria-label="Adicionar sublinha em ${esc(t.name)}">+</button>`:''}</div>`).join('');$('#heads').scrollTop=tls.scrollTop}
 tls.addEventListener('scroll',()=>{$('#heads').scrollTop=tls.scrollTop});
 function storeColl(){try{localStorage.setItem('estudio-coll',JSON.stringify([...COLL]))}catch(err){}}
 function toggleLock(id){isL(id)?LOCK.delete(id):LOCK.add(id);saveLocks();setTracks();renderProps(true);toast((isL(id)?'Linha trancada: ':'Linha destrancada: ')+TRK[id].name)}
@@ -692,7 +695,7 @@ function renderTL(){
   const rows=$('#rows');rows.textContent='';
   const ghosts={};for(const p of S.peers)if(!p.isMe&&p.presence?.drag)ghosts[p.presence.drag.id]={...p.presence.drag,col:p.presence.who?.c||'#fff'};
   for(const t of TRACKS){
-    const row=document.createElement('div');row.className='row'+(t.sub?' sub':'')+(isL(t.id)?' locked':'');row.dataset.track=t.id;row.style.height=(t.h+1)+'px';
+    const row=document.createElement('div');row.className='row'+(t.sub?' sub':'')+(isL(t.id)?' locked':'')+(t.id==='a1'?' agap':'');row.dataset.track=t.id;row.style.height=(t.h+1)+'px';
     for(const c0 of S.byTrack[t.id]||[]){
       const g=ghosts[c0.id]&&!(DR&&DR.id===c0.id)?ghosts[c0.id]:null;
       const c=g&&g.track===t.id?{...c0,start:g.start,dur:g.dur}:c0;if(g&&g.track!==t.id)continue;
@@ -879,20 +882,20 @@ function renderMedia(){
   const fbox=`<div class="fbox">${FOLDER?`<div class="fh"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg><b>${esc(FOLDER.name)}</b></div><div class="mut sm">${FOLDER.count} arquivo(s) · ${nUsed} ligado(s) ao projeto${miss?` · <span style="color:#ffb35c">${miss} não encontrado(s)</span>`:''}</div><div class="rowb" style="margin-top:8px"><button data-fold="rescan">Procurar de novo</button><button data-fold="link">Trocar pasta</button></div>`
     :SAVEDDIR?`<div class="fh"><b>Pasta ${esc(SAVEDDIR.name)}</b></div><div class="mut sm">Clique para dar acesso de novo.</div><div class="rowb" style="margin-top:8px"><button class="pri" data-fold="relink">Reconectar pasta</button><button data-fold="link">Outra pasta</button></div>`
     :`<div class="fh"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg><b>Ligar pasta de vídeos</b></div><div class="mut sm">O app acha sozinho, no seu PC, os arquivos usados no projeto. Nada é enviado.</div><div class="rowb" style="margin-top:8px"><button class="pri" data-fold="link">Escolher pasta</button></div>`}</div>`;
-  b.innerHTML=(S.canWrite?`<label class="dz" for="fileIn">${I.up}<b>Adicionar arquivos</b><span class="mut sm">${S.cloudUp?`Vídeo, foto ou música · até ${MAXMB} MB vai para a nuvem`:'Ficam só no seu PC. Os outros ligam a pasta deles com os mesmos arquivos.'}</span></label>`:'')+fbox+
-  (assets&&S.canWrite?`<label class="chk" style="margin:10px 0 0"><input type="checkbox" id="cloudUp" ${S.cloudUp?'checked':''}>Enviar novos arquivos para a nuvem</label>`:'')+
-  (list.length?'':`<p class="note" style="margin-top:12px">Nenhuma mídia ainda. O que você enviar aparece aqui para os dois editores.</p>`)+
+  const addBox=(S.canWrite?`<label class="dz" for="fileIn">${I.up}<b>Adicionar arquivos</b><span class="mut sm">${S.cloudUp?`Vídeo, foto ou música · até ${MAXMB} MB vai para a nuvem`:'Ficam só no seu PC. Os outros ligam a pasta deles com os mesmos arquivos.'}</span></label>`:'')+fbox+
+  (assets&&S.canWrite&&!window.__localFirst?`<label class="chk" style="margin:10px 0 0"><input type="checkbox" id="cloudUp" ${S.cloudUp?'checked':''}>Enviar novos arquivos para a nuvem</label>`:'');
+  b.innerHTML=(list.length?'':addBox+`<p class="note" style="margin-top:12px">Nenhuma mídia ainda. Adicione arquivos ou ligue a pasta onde estão os vídeos.</p>`)+
   `<div class="mg">${list.map(m=>{
     const url=mediaURL(m),th=m.kind==='image'?url:S.thumbs.get(m.id),up=S.up.get(m.id);
     let st='',warn=false,act='';
     if(up)st=up;
     else if(!inCloud(m)&&!S.local.has(m.id)){st='Está só no aparelho de '+nameOf(m.by);warn=true;act=`<button data-relink="${esc(m.id)}">Escolher o mesmo arquivo</button>`}
-    else if(!inCloud(m)){st=FOLDER&&FILES.get(m.id)&&m.by!==S.me.id?'Ligado da sua pasta':m.size>MAXUP?'Grande demais para a nuvem (só no seu PC)':'Só no seu PC';warn=!(FOLDER&&FILES.get(m.id)&&m.by!==S.me.id);if(assets&&S.canWrite)act=m.size>MAXUP&&m.kind==='video'?`<button data-comp="${esc(m.id)}">Compactar e enviar</button>`:(m.size<=MAXUP?`<button data-upl="${esc(m.id)}">Enviar</button>`:'')}
+    else if(!inCloud(m)){st=FOLDER&&FILES.get(m.id)&&m.by!==S.me.id?'Ligado da sua pasta':m.size>MAXUP?'Grande demais para a nuvem (só no seu PC)':'Só no seu PC';warn=!(FOLDER&&FILES.get(m.id)&&m.by!==S.me.id);if(assets&&S.canWrite&&!window.__localFirst)act=m.size>MAXUP&&m.kind==='video'?`<button data-comp="${esc(m.id)}">Compactar e enviar</button>`:(m.size<=MAXUP?`<button data-upl="${esc(m.id)}">Enviar</button>`:'')}
     else st=(m.kind==='image'?'Foto':m.kind==='audio'?'Áudio':'Vídeo')+(m.w?` · ${m.w}×${m.h}`:'');
     return `<div class="mc" draggable="true" data-mid="${esc(m.id)}"><div class="th ${m.kind==='audio'?'audio':''}" ${th?`style="background-image:url('${esc(th)}')"`:''}>${m.kind==='audio'?I.music:''}${m.kind!=='image'&&m.dur?`<span class="du">${fmtS(m.dur)}</span>`:''}</div>
     ${S.canWrite&&url?`<button class="add" data-add="${esc(m.id)}" title="Adicionar à timeline" aria-label="Adicionar à timeline">${I.plus}</button>`:''}
     ${S.canWrite?`<button class="rm" data-rm="${esc(m.id)}" title="Excluir mídia" aria-label="Excluir mídia">${I.x}</button>`:''}
-    <div class="nm" title="${esc(m.name)}">${esc(m.name)}</div><div class="st ${warn?'warn':''}">${esc(st)}</div>${act?`<div class="act">${act}</div>`:''}</div>`}).join('')}</div>`;
+    <div class="nm" title="${esc(m.name)}">${esc(m.name)}</div><div class="st ${warn?'warn':''}">${esc(st)}</div>${act?`<div class="act">${act}</div>`:''}</div>`}).join('')}</div>`+(list.length?'<hr class="msep">'+addBox:'');
 }
 $('#lbody').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -1266,7 +1269,7 @@ $('#bHelp').onclick=()=>openTut(0);
 {let seen=false;try{seen=localStorage.getItem('estudio-tut')==='1'}catch(e){}if(!seen)setTimeout(()=>{if($('#expov').hidden)openTut(0)},900)}
 /* pasta de vídeos do PC */
 let FOLDER=null,SAVEDDIR=null,DIRH=null;
-{try{const v=localStorage.getItem('estudio-cloudup');S.cloudUp=v==null?!window.__localFirst:v==='1'}catch(e){S.cloudUp=!window.__localFirst}}
+{try{const v=localStorage.getItem('estudio-cloudup');S.cloudUp=window.__localFirst?false:v==null?true:v==='1'}catch(e){S.cloudUp=!window.__localFirst}}
 $('#lbody').addEventListener('change',e=>{if(e.target.id==='cloudUp'){S.cloudUp=e.target.checked;try{localStorage.setItem('estudio-cloudup',S.cloudUp?'1':'0')}catch(err){}renderMedia()}});
 const MEDIAEXT=/\.(mp4|mov|m4v|webm|mkv|jpe?g|png|gif|webp|mp3|wav|ogg|m4a|aac)$/i;
 const fkey=(n,z)=>String(n).toLowerCase()+'|'+z;
