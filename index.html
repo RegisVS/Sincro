@@ -174,6 +174,13 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 .clip .tr svg{width:12px;height:12px}
 .clip .h{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:3}
 .clip .h.l{left:0}.clip .h.r{right:0}
+.clip .lv{position:absolute;left:10px;right:10px;height:12px;margin-bottom:-6px;z-index:2;cursor:ns-resize}
+.clip .lv:before{content:'';position:absolute;left:0;right:0;top:5px;height:2px;border-radius:2px;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.clip .lv:hover:before,.clip .lv.on:before{background:#fff;height:3px;top:4px}
+.clip .lv.max:before{background:#ff5a4f}.clip .lv.min:before{background:#ff5a4f}
+.clip .lvt{position:absolute;right:6px;top:3px;z-index:4;background:#111;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;pointer-events:none;white-space:nowrap}
+.clip .lvt.lim{background:#ff5a4f}
+.row.locked .clip .lv{display:none}
 .clip.sel{box-shadow:inset 0 0 0 3px #ffd75e,0 0 12px rgba(255,200,70,.75);z-index:4}
 .clip.sel .h{background:#ffd75e}
 .clip.sel .h.l{border-radius:6px 0 0 6px}.clip.sel .h.r{border-radius:0 6px 6px 0}
@@ -720,6 +727,8 @@ function clipEl(c,ghost){
   const pe=ghost?{col:ghost.col}:(()=>{const p=peerOf(c.id);return p?{col:p.presence.who?.c||'#fff',p}:null})();
   if(pe){d.style.boxShadow=`inset 0 0 0 2px ${pe.col}`;if(pe.p){const t=document.createElement('div');t.className='pt';t.style.background=pe.col;t.textContent=nameOf(pe.p.by);d.appendChild(t)}if(ghost)d.style.opacity=.75}
   for(const s of['l','r']){const h=document.createElement('div');h.className='h '+s;h.dataset.h=s;d.appendChild(h)}
+  {const L=lvInfo(c),v=clamp(c[L.k]??1,0,L.max),on=DR&&DR.id===c.id&&DR.mode==='v';const lv=document.createElement('div');lv.className='lv'+(on?' on':'')+(on&&v>=L.max?' max':'')+(on&&v<=0?' min':'');lv.dataset.h='v';lv.style.bottom=`calc(${v/L.max} * (100% - 10px) + 5px)`;lv.title=`Arraste para cima ou para baixo: ${L.name} ${Math.round(v*100)}%`;d.appendChild(lv);
+   if(on){const t=document.createElement('div');t.className='lvt'+(v>=L.max||v<=0?' lim':'');t.textContent=`${L.name} ${Math.round(v*100)}%`+(v>=L.max?' · máximo':v<=0?' · mínimo':'');d.appendChild(t)}}
   return d;
 }
 function renderPeerHeads(){
@@ -733,6 +742,7 @@ async function resolveNames(ids){if(!user)return;ids=[...new Set(ids.filter(i=>i
 
 /* arrastar clipes */
 let DR=null;
+const lvInfo=c=>c.type==='audio'?{k:'vol',max:2,name:'Volume'}:{k:'op',max:1,name:'Opacidade'};
 function tAt(e){return(e.clientX-tli.getBoundingClientRect().left)/S.pps}
 function snapPts(ex){const p=[0,S.t];for(const c of S.clips.values())if(c.id!==ex)p.push(c.start,c.start+c.dur);return p}
 function snapV(v,pts){if(!S.snap)return[v,null];const th=8/S.pps;let best=null,bd=th;for(const p of pts){const d=Math.abs(p-v);if(d<bd){bd=d;best=p}}return best==null?[v,null]:[best,best]}
@@ -749,8 +759,9 @@ $('#rows').addEventListener('pointerdown',e=>{
   if(!S.canWrite)return;if(isL(c.track)){lockMsg();return}
   e.preventDefault();
   const mode=e.target.dataset.h||'move';
-  DR={id:c.id,mode,x0:e.clientX,o:clone(c),moved:false,grab:tAt(e)-c.start};
-  document.body.style.cursor=mode==='move'?'grabbing':'ew-resize';
+  DR={id:c.id,mode,x0:e.clientX,y0:e.clientY,o:clone(c),moved:false,grab:tAt(e)-c.start};
+  if(mode==='v'){const r=(document.querySelector(`#rows .clip[data-id="${CSS.escape(c.id)}"]`)||el).getBoundingClientRect();DR.top=r.top;DR.h=r.height;DR.moved=true;renderTL()}
+  document.body.style.cursor=mode==='move'?'grabbing':mode==='v'?'ns-resize':'ew-resize';
 });
 window.addEventListener('pointermove',e=>{
   if(SCR){seek(tAt(e));return}
@@ -767,6 +778,7 @@ window.addEventListener('pointermove',e=>{
     A.dur=nc-oa.start;B.start=nc;B.dur=ob.start+ob.dur-nc;if(med(ob))B.in=ob.in+(nc-ob.start)*ob.speed;
     showSnap(sn);rebuildIdx();seek(nc);renderTL();return}
   const c=S.clips.get(DR.id);if(!c){DR=null;return}
+  if(DR.mode==='v'){const L=lvInfo(c);let v=DR.o[L.k]??1;v=v-(e.clientY-DR.y0)/Math.max(120,DR.h*3)*L.max;v=clamp(v,0,L.max);if(Math.abs(v-1)<.04*L.max)v=1;c[L.k]=Math.round(v*100)/100;if(L.k==='vol'&&c.mute&&v>0)c.mute=false;renderTL();return}
   const dt=(e.clientX-DR.x0)/S.pps;if(Math.abs(e.clientX-DR.x0)>2)DR.moved=true;if(!DR.moved)return;
   const o=DR.o,pts=snapPts(c.id);let sn=null;
   if(DR.mode==='move'){
