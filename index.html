@@ -397,6 +397,8 @@ main{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr);min-height
 <input type="file" id="fileIn" accept="video/*,image/*,audio/*" multiple hidden>
 <input type="file" id="relinkIn" accept="video/*,image/*,audio/*" hidden>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="backend.js"></script>
 <script>
 {
 /* ---------- utilidades ---------- */
@@ -409,7 +411,8 @@ const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
 const backOut=p=>{const c=1.7;return 1+(c+1)*((p-1)**3)+c*((p-1)**2)};
 const fmt=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0')};
 const fmtS=t=>{t=Math.round(t||0);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const MAXUP=32*1024*1024-65536;
+const MAXUP=window.__maxUpload||32*1024*1024-65536;const MAXMB=Math.round(MAXUP/1048576);
+const XO=(el,u)=>{if(/^https?:/.test(u))el.crossOrigin='anonymous'};
 let toastT;function toast(m,ms=3800){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 function confirmBox(t,m,yes='Confirmar'){return new Promise(r=>{$('#cft').textContent=t;$('#cfm').textContent=m;$('#cfy').textContent=yes;$('#cfov').hidden=false;const done=v=>{$('#cfov').hidden=true;$('#cfy').onclick=$('#cfn').onclick=null;r(v)};$('#cfy').onclick=()=>done(true);$('#cfn').onclick=()=>done(false);$('#cfy').focus()})}
 const I={
@@ -471,7 +474,7 @@ function norm(c){
   if(c.type==='text')c.text={...TPRE[1].t,...(c.text||{})};
   return c;
 }
-const mediaURL=m=>m?(S.local.get(m.id)||(m.asset?'/_blob/'+m.asset:(typeof m.path==='string'&&/^import\/[\w.-]+$/.test(m.path)?m.path:null))):null;
+const mediaURL=m=>m?(S.local.get(m.id)||(m.asset?(window.__assetUrl?window.__assetUrl(m.asset):'/_blob/'+m.asset):(typeof m.path==='string'&&/^import\/[\w.-]+$/.test(m.path)?m.path:null))):null;
 const inCloud=m=>!!(m.asset||m.path);
 const totalDur=()=>{let e=0;for(const c of S.clips.values())e=Math.max(e,c.start+c.dur);return e};
 function rebuildIdx(){const b={};for(const t of TRACKS)b[t.id]=[];for(const c of S.clips.values())(b[c.track]||(b[c.track]=[])).push(c);for(const k in b)b[k].sort((a,c)=>a.start-c.start||a.z-c.z);S.byTrack=b}
@@ -526,11 +529,11 @@ function wire(e){if(!actx||e.src)return;try{e.src=actx.createMediaElementSource(
 function elFor(c){
   const url=mediaURL(S.media.get(c.src));if(!url)return null;
   let e=els.get(c.id);if(e&&e.url!==url){dropEl(c.id);e=null}
-  if(!e){const el=document.createElement(c.type==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;el.src=url;e={el,url};els.set(c.id,e);wire(e)}
+  if(!e){const el=document.createElement(c.type==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;XO(el,url);el.src=url;e={el,url};els.set(c.id,e);wire(e)}
   return e;
 }
 function dropEl(id){const e=els.get(id);if(!e)return;try{e.el.pause();e.el.removeAttribute('src');e.el.load();e.src?.disconnect();e.gain?.disconnect()}catch(err){}els.delete(id)}
-function imgFor(url){let i=imgs.get(url);if(!i){i=new Image();i.src=url;i.onload=()=>{};imgs.set(url,i)}return i}
+function imgFor(url){let i=imgs.get(url);if(!i){i=new Image();XO(i,url);i.src=url;i.onload=()=>{};imgs.set(url,i)}return i}
 function env(c,t){const p=t-c.start,q=c.start+c.dur-t;let k=1;if(c.fi>0&&p<c.fi)k*=p/c.fi;if(c.fo>0&&q<c.fo)k*=q/c.fo;return clamp(k,0,1)}
 function syncMedia(t,playing){
   for(const id of els.keys())if(!S.clips.has(id))dropEl(id);
@@ -864,7 +867,7 @@ function renderMedia(){
   if(S.tab!=='media')return;
   const list=[...S.media.values()].sort((a,b)=>(b.at||0)-(a.at||0));
   const b=$('#lbody');
-  b.innerHTML=(S.canWrite?`<label class="dz" for="fileIn">${I.up}<b>Enviar arquivos</b><span class="mut sm">Vídeo, foto ou música · até 32 MB por arquivo vai para a nuvem</span></label>`:'')+
+  b.innerHTML=(S.canWrite?`<label class="dz" for="fileIn">${I.up}<b>Enviar arquivos</b><span class="mut sm">Vídeo, foto ou música · até ${MAXMB} MB por arquivo vai para a nuvem</span></label>`:'')+
   (list.length?'':`<p class="note" style="margin-top:12px">Nenhuma mídia ainda. O que você enviar aparece aqui para os dois editores.</p>`)+
   `<div class="mg">${list.map(m=>{
     const url=mediaURL(m),th=m.kind==='image'?url:S.thumbs.get(m.id),up=S.up.get(m.id);
@@ -1057,7 +1060,7 @@ function probe(url,kind){return new Promise(res=>{
   const e=document.createElement(kind==='audio'?'audio':'video');e.preload='metadata';e.onloadedmetadata=()=>{clearTimeout(to);res({dur:isFinite(e.duration)?e.duration:5,w:e.videoWidth||0,h:e.videoHeight||0})};e.onerror=()=>{clearTimeout(to);res({dur:5,bad:true})};e.src=url})}
 function genThumb(m){
   if(m.kind!=='video'||S.thumbs.has(m.id))return;const url=mediaURL(m);if(!url)return;S.thumbs.set(m.id,'');
-  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;v.src=url;
+  const v=document.createElement('video');v.muted=true;v.preload='auto';v.playsInline=true;XO(v,url);v.src=url;
   v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)/3)};
   v.onseeked=()=>{try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*(v.videoHeight/v.videoWidth||.5625));c.getContext('2d').drawImage(v,0,0,c.width,c.height);S.thumbs.set(m.id,c.toDataURL('image/jpeg',.7));renderMedia();renderTL()}catch(e){}v.removeAttribute('src');v.load()};
   v.onerror=()=>S.thumbs.delete(m.id);
@@ -1072,8 +1075,8 @@ async function addFiles(files){
     delete info.bad;S.media.set(id,m);save('media',id);genThumb(m);renderMedia();
     if(assets&&f.size<=MAXUP)upload(id,f);
     else if(!assets)toast('Envio para a nuvem indisponível: a mídia fica só neste aparelho.');
-    else if(kind==='video')toast(f.name+' tem mais de 32 MB. Use “Compactar e enviar” para o outro editor também ver.',6000);
-    else toast(f.name+' tem mais de 32 MB e fica só neste aparelho.');
+    else if(kind==='video')toast(f.name+' tem mais de '+MAXMB+' MB. Use “Compactar e enviar” para o outro editor também ver.',6000);
+    else toast(f.name+' tem mais de '+MAXMB+' MB e fica só neste aparelho.');
   }
 }
 async function upload(id,blob){
@@ -1092,7 +1095,7 @@ async function compress(id){
   const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');
   const st=c.captureStream(30);
   if(actx){try{const s=actx.createMediaElementSource(v),d=actx.createMediaStreamDestination();s.connect(d);d.stream.getAudioTracks().forEach(t=>st.addTrack(t))}catch(e){}}
-  const vb=clamp((29*8e6)/(v.duration||60)-160e3,400e3,4e6);
+  const vb=clamp(((MAXMB-3)*8e6)/(v.duration||60)-160e3,400e3,4e6);
   if(vb<700e3)toast('Vídeo longo: a qualidade compactada vai cair bastante.',5000);
   const rec=new MediaRecorder(st,{mimeType:mime||undefined,videoBitsPerSecond:vb,audioBitsPerSecond:128e3});const ch_=[];rec.ondataavailable=e=>e.data.size&&ch_.push(e.data);
   const stopped=new Promise(r=>rec.onstop=r);
@@ -1101,7 +1104,7 @@ async function compress(id){
   await new Promise(r=>{const f=()=>{if(v.ended||v.error){r();return}g.drawImage(v,0,0,cw,ch);const p=Math.round(v.currentTime/v.duration*100);const s='Compactando '+p+'% · deixe esta aba aberta';if(S.up.get(id)!==s){S.up.set(id,s);const el=document.querySelector(`.mc[data-mid="${CSS.escape(id)}"] .st`);if(el)el.textContent=s}requestAnimationFrame(f)};f();v.onended=r});
   rec.stop();await stopped;
   const blob=new Blob(ch_,{type:(mime||'video/webm').split(';')[0]});
-  if(blob.size>MAXUP){S.up.delete(id);renderMedia();return toast('Mesmo compactado ficou acima de 32 MB. Corte o vídeo em partes menores antes de enviar.',6000)}
+  if(blob.size>MAXUP){S.up.delete(id);renderMedia();return toast('Mesmo compactado ficou acima de '+MAXMB+' MB. Corte o vídeo em partes menores antes de enviar.',6000)}
   await upload(id,blob);
 }
 $('#fileIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
@@ -1157,7 +1160,7 @@ function finishExport(){
     if(E.cancel){$('#expov').hidden=true;toast('Exportação cancelada.');return}
     const ext=E.mime.includes('mp4')?'mp4':'webm';const blob=new Blob(E.chunks,{type:'video/'+ext});
     const name=(($('#pname').value||'video').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'video')+'.'+ext;
-    $('#expcard').innerHTML=`<h2>Vídeo pronto</h2><p>${esc(name)} · ${(blob.size/1048576).toFixed(1)} MB</p>${downloads||!window.claude?'':'<p style="color:#ffb35c">Baixar arquivos não está disponível nesta visualização. Abra o projeto no claude.ai no computador.</p>'}<div class="cbtn"><button id="xClose">Fechar</button><button class="pri" id="xSave" ${downloads||!window.claude?'':'disabled'}>Baixar vídeo</button></div>`;
+    $('#expcard').innerHTML=`<h2>Vídeo pronto</h2><p>${esc(name)} · ${(blob.size/1048576).toFixed(1)} MB</p>${downloads||!window.__assetUrl?'':'<p style="color:#ffb35c">Baixar arquivos não está disponível nesta visualização. Abra o projeto no claude.ai no computador.</p>'}<div class="cbtn"><button id="xClose">Fechar</button><button class="pri" id="xSave" ${downloads||!window.__assetUrl?'':'disabled'}>Baixar vídeo</button></div>`;
     $('#xClose').onclick=()=>$('#expov').hidden=true;
     const sv=$('#xSave');if(sv)sv.onclick=async()=>{if(!downloads){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Download iniciado.');return}try{await downloads.save({filename:name,data:blob});toast('Download iniciado.')}catch(e){if(e?.code!=='declined')toast('Não consegui baixar: '+(e?.message||e?.code))}};
   };
@@ -1264,7 +1267,7 @@ renderAll();renderChatTab();requestAnimationFrame(loop);
 
 (async()=>{
   const C=window.claude;
-  if(!C?.use){$('#sync').textContent='Versão de teste: o projeto não fica salvo';return}
+  if(!C?.use){$('#sync').textContent='Modo local (sem colaboração)';return}
   const useCap=n=>C.use(n).catch(()=>null);
   useCap('downloads').then(d=>downloads=d);
   useCap('assets').then(a=>{assets=a;renderMedia()});

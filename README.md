@@ -2,12 +2,8 @@
 
 Editor de vídeo em grupo, no navegador, para clipes musicais com várias câmeras.
 
-Esta é a primeira versão pública: roda inteira no navegador, para uma pessoa por vez,
-e ainda não salva o projeto. O próximo passo é ligar o Supabase (login, projeto salvo,
-vídeos na nuvem e edição ao vivo a dois).
+- `index.html`: o editor (timeline, cortes, transições, filtros, chat, exportação).
+- `backend.js`: liga o editor ao Supabase (login anônimo com nome, projetos com link de convite,
+  banco em tempo real, arquivos de até 50 MB e quem está online).
 
-## Rodar localmente
-
-Abra `index.html` no Chrome ou Edge. Não precisa instalar nada.
-
-No ar: publicado pelo Vercel a cada atualização da branch main.
+Publicado pelo Vercel a cada atualização da branch `main`.
